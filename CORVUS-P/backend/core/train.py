@@ -23,7 +23,13 @@ class RandomForestTrainer:
             test_path = train_path.replace("_train.csv", "_test.csv")
             
             if not os.path.exists(train_path) or not os.path.exists(test_path):
-                raise FileNotFoundError("Preprocessed dataset CSV files are missing from disk.")
+                alt_train = os.path.join("datasets", train_path)
+                alt_test = alt_train.replace("_train.csv", "_test.csv")
+                if os.path.exists(alt_train) and os.path.exists(alt_test):
+                    train_path = alt_train
+                    test_path = alt_test
+                else:
+                    raise FileNotFoundError(f"Preprocessed dataset CSV files are missing from disk ({train_path}).")
                 
             train_df = pd.read_csv(train_path)
             test_df = pd.read_csv(test_path)

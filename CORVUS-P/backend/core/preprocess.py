@@ -25,7 +25,8 @@ class DatasetPreprocessor:
             return df
         def mapper(val):
             if pd.isna(val): return 0
-            if str(val).lower().strip() in ['1', '1.0', 'true', 'malicious', 'attack', 'vuln', 'yes', 'danger']: return 1
+            s = str(val).lower().strip()
+            if s in ['1', '1.0', 'true', 'malicious', 'attack', 'vuln', 'yes', 'danger', 'truepositive', 'tp']: return 1
             return 0
         df['label'] = df[label_col].apply(mapper)
         return df
@@ -39,11 +40,11 @@ class DatasetPreprocessor:
         processed['label'] = df['label'] if 'label' in df.columns else 0
 
         # Identifikasi kolom yang relevan
-        payload_col = next((c for c in df.columns if c.lower() in ['payload', 'evidence', 'request', 'query', 'params']), None)
-        resp_col = next((c for c in df.columns if c.lower() in ['response', 'body', 'html', 'match']), None)
+        payload_col = next((c for c in df.columns if c.lower() in ['payload', 'evidence', 'request', 'query', 'params', 'url', 'sql_query', 'func', 'code', 'data']), None)
+        resp_col = next((c for c in df.columns if c.lower() in ['response', 'body', 'html', 'match', 'message']), None)
         status_col = next((c for c in df.columns if c.lower() in ['status', 'status_code', 'code']), None)
-        time_col = next((c for c in df.columns if c.lower() in ['time', 'duration', 'response_time']), None)
-        tool_col = next((c for c in df.columns if c.lower() in ['tool', 'source', 'scanner']), None)
+        time_col = next((c for c in df.columns if c.lower() in ['time', 'duration', 'response_time', 'timestamp']), None)
+        tool_col = next((c for c in df.columns if c.lower() in ['tool', 'source', 'scanner', 'detectorid']), None)
 
         # 1. Entropy Payload
         processed['entropy_payload'] = df[payload_col].apply(DatasetPreprocessor.calculate_entropy) if payload_col else 0.0
@@ -98,15 +99,15 @@ class DatasetPreprocessor:
         processed['multi_tool_consensus'] = df[tool_col].apply(get_tool_consensus) if tool_col else 1
 
         # Tambahan: severity_score (wajib ada untuk model bawaan jika dibutuhkan)
-        severity_col = next((c for c in df.columns if c.lower() in ['severity', 'cvss', 'severity_score']), None)
+        severity_col = next((c for c in df.columns if c.lower() in ['severity', 'cvss', 'severity_score', 'incidentgrade']), None)
         def map_severity(val):
             if pd.isna(val): return 1.0
             try: return float(val)
             except:
                 v = str(val).upper()
-                if "CRITICAL" in v: return 9.0
+                if "CRITICAL" in v or "TRUEPOSITIVE" in v: return 9.0
                 if "HIGH" in v: return 7.5
-                if "MEDIUM" in v: return 5.5
+                if "MEDIUM" in v or "BENIGNPOSITIVE" in v: return 5.5
                 return 3.0
         processed['severity_score'] = df[severity_col].apply(map_severity) if severity_col else 1.0
 
@@ -125,44 +126,69 @@ class DatasetPreprocessor:
         return df
 
     @staticmethod
-    def process_end_to_end(file_path: str, label_col: str, dataset_name: str, user_id: str) -> int:
+    def process_end_to_end(file_path: str, label_col: str, dataset_name: str, user_id: str, max_samples: int = None) -> int:
         """
         Fase 3: Pemrosesan Dataset Skala Besar via Chunking.
         Menghindari Out-Of-Memory (OOM) pada RAM saat memproses jutaan baris.
         """
         print(f"[PREPROCESS] Memulai Chunked Processing End-to-End untuk {file_path}...")
         ext = os.path.splitext(file_path)[1].lower()
-        chunksize = 50000
+        chunksize = 25000
         processed_chunks = []
+        total_collected = 0
         
         def process_chunk(chunk_df):
             # 1. Map Label
             chunk_df = DatasetPreprocessor.map_labels(chunk_df, label_col)
-            # 2. Extract Features (Merampingkan RAM karena membuang raw HTML text)
+            # 2. Extract Features (Merampingkan RAM karena membuang raw text)
             featured = DatasetPreprocessor.extract_features(chunk_df)
             return featured
 
         # Baca data secara bertahap (Chunking)
         if ext == '.csv':
             for chunk in pd.read_csv(file_path, chunksize=chunksize, low_memory=False):
-                processed_chunks.append(process_chunk(chunk))
+                p_chunk = process_chunk(chunk)
+                processed_chunks.append(p_chunk)
+                total_collected += len(p_chunk)
+                if max_samples and total_collected >= max_samples:
+                    break
         elif ext == '.json':
-            try:
-                for chunk in pd.read_json(file_path, lines=True, chunksize=chunksize):
-                    processed_chunks.append(process_chunk(chunk))
-            except ValueError:
-                # Fallback untuk JSON biasa (non-lines)
-                df = pd.read_json(file_path)
-                processed_chunks.append(process_chunk(df))
+            import json
+            raw_records = []
+            with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                for line in f:
+                    line_str = line.strip()
+                    if not line_str:
+                        continue
+                    try:
+                        record = json.loads(line_str)
+                        raw_records.append(record)
+                        if len(raw_records) >= chunksize:
+                            chunk_df = pd.DataFrame(raw_records)
+                            p_chunk = process_chunk(chunk_df)
+                            processed_chunks.append(p_chunk)
+                            total_collected += len(p_chunk)
+                            raw_records = []
+                            if max_samples and total_collected >= max_samples:
+                                break
+                    except Exception:
+                        continue
+            if raw_records and (not max_samples or total_collected < max_samples):
+                chunk_df = pd.DataFrame(raw_records)
+                processed_chunks.append(process_chunk(chunk_df))
+
         elif ext in ['.parquet', '.pq']:
-            # Parquet via pyarrow/fastparquet
             df = pd.read_parquet(file_path)
+            if max_samples and len(df) > max_samples:
+                df = df.sample(n=max_samples, random_state=42)
             processed_chunks.append(process_chunk(df))
         else:
-            raise ValueError("Unsupported format.")
+            raise ValueError(f"Unsupported format: {ext}")
             
         # Gabungkan semua chunk yang sudah direduksi menjadi angka numerik (sangat hemat RAM)
         final_df = pd.concat(processed_chunks, ignore_index=True)
+        if max_samples and len(final_df) > max_samples:
+            final_df = final_df.iloc[:max_samples]
         final_df = DatasetPreprocessor.handle_missing(final_df)
         
         print(f"[PREPROCESS] Chunking selesai. Total {len(final_df)} baris siap di-split.")
@@ -174,11 +200,13 @@ class DatasetPreprocessor:
         X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=stratify_y)
         
         # Simpan & Register Database
+        os.makedirs("datasets/preprocessed", exist_ok=True)
         os.makedirs("preprocessed", exist_ok=True)
         unique_id = uuid.uuid4().hex
         
-        train_path = f"preprocessed/{unique_id}_train.csv"
-        test_path = f"preprocessed/{unique_id}_test.csv"
+        # Simpan di datasets/preprocessed dan buat symlink/copy di preprocessed jika diperlukan
+        train_path = f"datasets/preprocessed/{unique_id}_train.csv"
+        test_path = f"datasets/preprocessed/{unique_id}_test.csv"
         
         train_df = X_train.copy()
         train_df['label'] = y_train
@@ -187,6 +215,13 @@ class DatasetPreprocessor:
         
         train_df.to_csv(train_path, index=False)
         test_df.to_csv(test_path, index=False)
+        
+        # Juga backup di preprocessed/ agar path compatible
+        try:
+            train_df.to_csv(f"preprocessed/{unique_id}_train.csv", index=False)
+            test_df.to_csv(f"preprocessed/{unique_id}_test.csv", index=False)
+        except Exception:
+            pass
         
         db = SessionLocal()
         try:

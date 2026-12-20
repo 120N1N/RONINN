@@ -21,8 +21,9 @@ docker compose up -d
 # 4. Wait a few seconds for DB to start, then migrate
 echo "Waiting for DB to initialize..."
 sleep 5
-echo "Running database migrations..."
+echo "Running database migrations & seeding default admin..."
 docker compose exec -T api alembic upgrade head || docker compose exec -T api python migrate.py
+docker compose exec -T api python -m backend.seed_admin
 
 echo "------------------------------------------------"
 echo "Corvus is starting up!"

@@ -1,3 +1,4 @@
+from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
@@ -268,8 +269,11 @@ def get_tool_log(scan_id: str, tool_name: str, current_user: models.User = Depen
         return {"log": f.read()}
 
 @router.get("/reports")
-def list_reports(db: Session = Depends(database.get_db), offset: int = 0, limit: int = 10, current_user: models.User = Depends(auth.get_current_user)):
-    scans = db.query(models.Scan).filter(models.Scan.user_id == current_user.id).order_by(models.Scan.last_scan_at.desc()).offset(offset).limit(limit).all()
+def list_reports(db: Session = Depends(database.get_db), offset: int = 0, limit: Optional[int] = None, current_user: models.User = Depends(auth.get_current_user)):
+    query = db.query(models.Scan).filter(models.Scan.user_id == current_user.id).order_by(models.Scan.last_scan_at.desc()).offset(offset)
+    if limit is not None and limit > 0:
+        query = query.limit(limit)
+    scans = query.all()
     for s in scans:
         if not s.ai_summary:
             s.ai_summary = ensure_ai_summary(s)

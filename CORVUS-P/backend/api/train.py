@@ -177,10 +177,10 @@ def list_scan_reports_for_analysis(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.get_current_user)
 ):
-    # Query reports matching exactly the reports presented in the Reports page (10 reports)
+    # Query all reports for current user
     scans = db.query(models.Scan).filter(
         models.Scan.user_id == current_user.id
-    ).order_by(models.Scan.last_scan_at.desc()).limit(10).all()
+    ).order_by(models.Scan.last_scan_at.desc()).all()
     
     total_findings_all = 0
     items = []
@@ -237,10 +237,10 @@ def perform_confidence_analysis(
             f_copy["_target"] = selected_scan.target
             target_findings.append(f_copy)
     else:
-        # Match exactly the reports displayed in Reports page (10 reports)
+        # Query all reports for current user
         all_scans = db.query(models.Scan).filter(
             models.Scan.user_id == current_user.id
-        ).order_by(models.Scan.last_scan_at.desc()).limit(10).all()
+        ).order_by(models.Scan.last_scan_at.desc()).all()
         for s in all_scans:
             for f in (s.findings or []):
                 f_copy = dict(f)

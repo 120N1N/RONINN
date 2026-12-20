@@ -17,7 +17,10 @@ import {
     ArrowRight,
     Brain,
     ShieldCheck,
-    Cpu
+    Cpu,
+    Search,
+    ChevronDown,
+    ChevronUp
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import logo from '../assets/logo.png';
@@ -51,13 +54,68 @@ const ReportsPage = () => {
     const [comparisonPair, setComparisonPair] = useState(null);
     const [showPickerForCompare, setShowPickerForCompare] = useState(false);
     const [findingsFilter, setFindingsFilter] = useState('all');
+    const [viewMode, setViewMode] = useState('grouped'); // 'grouped' | 'flat'
+    const [searchQuery, setSearchQuery] = useState('');
+    const [collapsedGroups, setCollapsedGroups] = useState({});
 
     const normalizeTarget = (url = '') => (url || '').trim().toLowerCase().replace(/\/+$/, '');
+
+    const getCleanDomain = (target = '') => {
+        if (!target) return 'Unknown Target';
+        let clean = target.trim().toLowerCase();
+        clean = clean.replace(/^(https?:\/\/)/, '');
+        clean = clean.split('/')[0].split('?')[0];
+        return clean || target;
+    };
 
     const firstSelectedReport = (selectionMode === 'compare' && selectedReports.length > 0)
         ? reports.find(r => r.id === selectedReports[0])
         : null;
     const selectedTargetNormalized = firstSelectedReport ? normalizeTarget(firstSelectedReport.target) : null;
+
+    const filteredReports = React.useMemo(() => {
+        if (!searchQuery.trim()) return reports;
+        const q = searchQuery.toLowerCase().trim();
+        return reports.filter(r => 
+            (r.target && r.target.toLowerCase().includes(q)) ||
+            (r.id && r.id.toLowerCase().includes(q))
+        );
+    }, [reports, searchQuery]);
+
+    const groupedReports = React.useMemo(() => {
+        const map = {};
+        filteredReports.forEach(r => {
+            const domain = getCleanDomain(r.target);
+            if (!map[domain]) {
+                map[domain] = {
+                    domain,
+                    originalTarget: r.target,
+                    reports: []
+                };
+            }
+            map[domain].reports.push(r);
+        });
+
+        return Object.values(map).map(group => {
+            group.reports.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            const totalFindings = group.reports.reduce((acc, curr) => acc + (curr.findings?.length || 0), 0);
+            const hasRunning = group.reports.some(r => r.status === 'RUNNING' || r.status === 'PENDING');
+            const latestDate = group.reports[0]?.created_at;
+            return {
+                ...group,
+                totalFindings,
+                hasRunning,
+                latestDate
+            };
+        }).sort((a, b) => new Date(b.latestDate) - new Date(a.latestDate));
+    }, [filteredReports]);
+
+    const toggleGroupCollapse = (domain) => {
+        setCollapsedGroups(prev => ({
+            ...prev,
+            [domain]: !prev[domain]
+        }));
+    };
 
     const fetchReports = () => {
         const token = localStorage.getItem('corvus_token');
@@ -152,6 +210,135 @@ const ReportsPage = () => {
         } else {
             alert(`Belum ada riwayat scan lain untuk target ${report.target} untuk dibandingkan.`);
         }
+    };
+
+    const renderReportCard = (h, i) => {
+        const isRunning = h.status === 'RUNNING' || h.status === 'PENDING';
+        const isSelected = selectedReports.includes(h.id);
+        const isTargetMatch = !selectedTargetNormalized || normalizeTarget(h.target) === selectedTargetNormalized;
+        const isCardDisabled = selectionMode === 'compare' && selectedReports.length === 1 && !isSelected && !isTargetMatch;
+
+        return (
+            <div 
+                key={h.id || i} 
+                onClick={() => handleCardClick(h)}
+                className={`corvus-card p-6 sm:p-8 rounded-[36px] transition-all shadow-lg hover:shadow-2xl group relative cursor-pointer ${
+                    isSelected ? 'ring-2 ring-red-600 border-red-600 shadow-[0_0_30px_rgba(220,38,38,0.25)]' : ''
+                } ${isCardDisabled ? 'opacity-40 grayscale pointer-events-none' : ''}`}
+            >
+                {/* Checkbox for Select / Compare / Delete - ONLY shown when selectionMode is active */}
+                {selectionMode && (
+                    <div className="absolute top-6 right-6 z-20">
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleCardClick(h);
+                            }}
+                            disabled={isCardDisabled}
+                            title={isSelected ? "Batal Pilih" : "Pilih"}
+                            className="p-1 rounded-lg text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                        >
+                            {isSelected ? (
+                                <CheckSquare className="w-5 h-5 text-red-500" />
+                            ) : (
+                                <Square className="w-5 h-5 text-slate-400 dark:text-slate-600 hover:text-red-500" />
+                            )}
+                        </button>
+                    </div>
+                )}
+
+                <div>
+                    <div className="flex items-center justify-between mb-4 pr-6">
+                        <div className="flex items-center gap-2">
+                            <History className="w-7 h-7 text-red-600 opacity-40 group-hover:opacity-100 transition-opacity" />
+                            {isCardDisabled && (
+                                <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-slate-200 dark:bg-slate-800 text-slate-500">
+                                    Target Berbeda
+                                </span>
+                            )}
+                        </div>
+                        {isRunning ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 dark:bg-yellow-500/10 dark:text-yellow-400 dark:border-yellow-500/30 animate-pulse">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-yellow-400 animate-ping"></span>
+                                {h.status} ({h.progress || 0}%)
+                            </span>
+                        ) : h.status === 'FAILED' ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-50 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-600/30">
+                                FAILED
+                            </span>
+                        ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600/30">
+                                COMPLETED
+                            </span>
+                        )}
+                    </div>
+
+                    <h4 className="text-lg sm:text-xl font-black italic uppercase truncate mb-4" style={{ color: 'var(--text-primary)' }} title={h.target}>
+                        {h.target}
+                    </h4>
+
+                    <div className="flex gap-6 mb-4">
+                        <div className="flex flex-col">
+                            <span className="text-[8px] font-black text-red-600 uppercase tracking-wider">Findings</span>
+                            <span className="font-black text-xl" style={{ color: 'var(--text-primary)' }}>
+                                {h.findings?.length || 0}
+                            </span>
+                        </div>
+                        <div className="flex flex-col">
+                            <span className="text-[8px] font-black text-red-600 uppercase tracking-wider">Date</span>
+                            <span className="text-slate-500 font-bold text-xs mt-0.5">
+                                {new Date(h.created_at).toLocaleDateString()}
+                            </span>
+                        </div>
+                        <div className="flex flex-col ml-auto">
+                            <span className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Scan ID</span>
+                            <span className="text-slate-500 font-mono text-[10px] mt-0.5">
+                                {h.id ? h.id.slice(0, 8) : '-'}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* AI-BRAIN Analyst Snapshot */}
+                    {(() => {
+                        const fList = h.findings || [];
+                        const tp = fList.filter(isFindingTruePositive).length;
+                        const fp = fList.filter(f => !isFindingTruePositive(f)).length;
+                        const valCount = fList.filter(f => f.ai_brain_validation || f.ai_validation || f.rf_validation).length;
+                        return (
+                            <div className="flex items-center gap-2 mb-4 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-red-950/40 text-[10px] font-bold">
+                                <Brain className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
+                                <span className="text-slate-600 dark:text-slate-400 font-black uppercase text-[8px] tracking-wider">AI:</span>
+                                <span className="text-emerald-600 dark:text-emerald-400 font-black">{tp} TP</span>
+                                <span className="text-slate-400">•</span>
+                                <span className="text-red-500 font-black">{fp} FP</span>
+                                {valCount > 0 && (
+                                    <span className="text-[9px] text-slate-500 ml-auto font-mono">
+                                        {Math.round((valCount / Math.max(fList.length, 1)) * 100)}% verified
+                                    </span>
+                                )}
+                            </div>
+                        );
+                    })()}
+
+                    <div className="pt-4 border-t border-slate-200 dark:border-red-900/10 flex justify-between items-center">
+                        {selectionMode === null && reports.length > 1 ? (
+                            <button
+                                onClick={(e) => handleQuickCompare(e, h)}
+                                className="text-[9px] font-black text-slate-500 hover:text-red-600 dark:hover:text-red-500 flex items-center gap-1 uppercase tracking-wider transition-colors cursor-pointer"
+                                title="Quick Compare with another scan"
+                            >
+                                <GitCompare className="w-3 h-3 text-red-500" /> Compare
+                            </button>
+                        ) : <div />}
+
+                        <span className="text-[10px] font-black text-red-600 group-hover:translate-x-1.5 transition-transform italic uppercase ml-auto">
+                            {selectionMode ? (isSelected ? 'Terpilih ✓' : 'Pilih') : 'Open Report →'}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        );
     };
 
     return (
@@ -269,7 +456,7 @@ const ReportsPage = () => {
                 )}
             </div>
 
-            {/* Reports Grid View */}
+            {/* Reports Grid / Grouped View */}
             {!selectedReport ? (
                 reports.length === 0 ? (
                     <div className="corvus-card p-16 rounded-[40px] text-center border border-slate-200 dark:border-red-900/20">
@@ -285,130 +472,149 @@ const ReportsPage = () => {
                         </Link>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {reports.map((h, i) => {
-                            const isRunning = h.status === 'RUNNING' || h.status === 'PENDING';
-                            const isSelected = selectedReports.includes(h.id);
-                            const isTargetMatch = !selectedTargetNormalized || normalizeTarget(h.target) === selectedTargetNormalized;
-                            const isCardDisabled = selectionMode === 'compare' && selectedReports.length === 1 && !isSelected && !isTargetMatch;
+                    <div>
+                        {/* Search and View Mode Controls Toolbar */}
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8 bg-slate-50 dark:bg-black/30 p-3 sm:p-4 rounded-3xl border border-slate-200 dark:border-red-900/10">
+                            <div className="relative flex-1 max-w-md">
+                                <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Cari domain target atau scan ID..."
+                                    className="w-full pl-11 pr-9 py-2 rounded-2xl bg-white dark:bg-black/50 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-red-500 transition-colors"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        onClick={() => setSearchQuery('')}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 p-0.5 cursor-pointer"
+                                    >
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                )}
+                            </div>
 
-                            return (
-                                <div 
-                                    key={i} 
-                                    onClick={() => handleCardClick(h)}
-                                    className={`corvus-card p-8 sm:p-10 rounded-[44px] transition-all shadow-xl hover:shadow-2xl group relative cursor-pointer ${
-                                        isSelected ? 'ring-2 ring-red-600 border-red-600 shadow-[0_0_30px_rgba(220,38,38,0.25)]' : ''
-                                    } ${isCardDisabled ? 'opacity-40 grayscale pointer-events-none' : ''}`}
+                            <div className="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 mr-1">Tampilan:</span>
+                                <button
+                                    onClick={() => setViewMode('grouped')}
+                                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                                        viewMode === 'grouped'
+                                            ? 'bg-red-600 text-white shadow-md'
+                                            : 'bg-white dark:bg-black/40 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                    }`}
                                 >
-                                    {/* Checkbox for Select / Compare / Delete - ONLY shown when selectionMode is active */}
-                                    {selectionMode && (
-                                        <div className="absolute top-8 right-8 z-20">
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleCardClick(h);
-                                                }}
-                                                disabled={isCardDisabled}
-                                                title={isSelected ? "Batal Pilih" : "Pilih"}
-                                                className="p-1 rounded-lg text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
-                                            >
-                                                {isSelected ? (
-                                                    <CheckSquare className="w-6 h-6 text-red-500" />
-                                                ) : (
-                                                    <Square className="w-6 h-6 text-slate-400 dark:text-slate-600 hover:text-red-500" />
-                                                )}
-                                            </button>
-                                        </div>
-                                    )}
+                                    <Layers className="w-3.5 h-3.5" />
+                                    <span>Per Target Group ({groupedReports.length})</span>
+                                </button>
+                                <button
+                                    onClick={() => setViewMode('flat')}
+                                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                                        viewMode === 'flat'
+                                            ? 'bg-red-600 text-white shadow-md'
+                                            : 'bg-white dark:bg-black/40 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    <History className="w-3.5 h-3.5" />
+                                    <span>Semua ({filteredReports.length})</span>
+                                </button>
+                            </div>
+                        </div>
 
-                                    <div>
-                                        <div className="flex items-center justify-between mb-6 pr-8">
-                                            <div className="flex items-center gap-2">
-                                                <History className="w-9 h-9 text-red-600 opacity-30 group-hover:opacity-100 transition-opacity" />
-                                                {isCardDisabled && (
-                                                    <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-slate-200 dark:bg-slate-800 text-slate-500">
-                                                        Target Berbeda
-                                                    </span>
-                                                )}
+                        {filteredReports.length === 0 ? (
+                            <div className="corvus-card p-12 rounded-[36px] text-center border border-slate-200 dark:border-red-900/20">
+                                <p className="text-sm font-bold text-slate-500">
+                                    Tidak ada laporan yang cocok dengan pencarian "{searchQuery}".
+                                </p>
+                            </div>
+                        ) : viewMode === 'grouped' ? (
+                            /* Grouped View by Target Domain */
+                            <div className="space-y-10">
+                                {groupedReports.map((group) => {
+                                    const isCollapsed = !!collapsedGroups[group.domain];
+                                    return (
+                                        <div 
+                                            key={group.domain} 
+                                            className="corvus-card p-6 sm:p-8 rounded-[40px] border border-slate-200 dark:border-red-900/20 shadow-xl transition-all"
+                                        >
+                                            {/* Target Group Header */}
+                                            <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-slate-200 dark:border-red-900/10 gap-4">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="w-12 h-12 rounded-2xl bg-red-600/10 dark:bg-red-950/40 border border-red-500/20 flex items-center justify-center text-red-600 flex-shrink-0">
+                                                        <Globe className="w-6 h-6" />
+                                                    </div>
+                                                    <div>
+                                                        <div className="flex items-center gap-2.5 flex-wrap">
+                                                            <h3 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                                                                {group.domain}
+                                                            </h3>
+                                                            <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400 border border-red-200 dark:border-red-900/40">
+                                                                {group.reports.length} {group.reports.length === 1 ? 'Audit Scan' : 'Audit Scans'}
+                                                            </span>
+                                                            {group.hasRunning && (
+                                                                <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 dark:bg-yellow-500/10 dark:text-yellow-400 animate-pulse">
+                                                                    Scanning...
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-2 flex-wrap">
+                                                            <span>Total Temuan: <b className="text-red-500">{group.totalFindings}</b></span>
+                                                            <span>•</span>
+                                                            <span>Audit Terakhir: {new Date(group.latestDate).toLocaleDateString()}</span>
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Group Header Actions */}
+                                                <div className="flex items-center gap-3 self-end md:self-auto">
+                                                    {group.reports.length >= 2 && selectionMode === null && (
+                                                        <button
+                                                            onClick={() => {
+                                                                setComparisonPair([group.reports[0], group.reports[1]]);
+                                                            }}
+                                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-black/40 dark:hover:bg-red-950/40 text-slate-700 dark:text-slate-300 hover:text-red-600 border border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm"
+                                                            title={`Bandingkan 2 scan terbaru dari ${group.domain}`}
+                                                        >
+                                                            <GitCompare className="w-3.5 h-3.5 text-red-500" />
+                                                            <span>Bandingkan 2 Terakhir</span>
+                                                        </button>
+                                                    )}
+
+                                                    <button
+                                                        onClick={() => toggleGroupCollapse(group.domain)}
+                                                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-black/40 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-bold uppercase transition-all cursor-pointer border border-slate-200 dark:border-slate-800"
+                                                    >
+                                                        {isCollapsed ? (
+                                                            <>
+                                                                <span>Buka ({group.reports.length})</span>
+                                                                <ChevronDown className="w-4 h-4" />
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <span>Tutup</span>
+                                                                <ChevronUp className="w-4 h-4" />
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                </div>
                                             </div>
-                                            {isRunning ? (
-                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 dark:bg-yellow-500/10 dark:text-yellow-400 dark:border-yellow-500/30 animate-pulse">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-yellow-400 animate-ping"></span>
-                                                    {h.status} ({h.progress || 0}%)
-                                                </span>
-                                            ) : h.status === 'FAILED' ? (
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-50 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-600/30">
-                                                    FAILED
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600/30">
-                                                    COMPLETED
-                                                </span>
+
+                                            {/* Group Cards Grid */}
+                                            {!isCollapsed && (
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
+                                                    {group.reports.map((h, idx) => renderReportCard(h, idx))}
+                                                </div>
                                             )}
                                         </div>
-
-                                        <h4 className="text-xl sm:text-2xl font-black italic uppercase truncate mb-5" style={{ color: 'var(--text-primary)' }}>
-                                            {h.target}
-                                        </h4>
-
-                                        <div className="flex gap-8 mb-4">
-                                            <div className="flex flex-col">
-                                                <span className="text-[8px] font-black text-red-600 uppercase tracking-wider">Findings</span>
-                                                <span className="font-black text-2xl" style={{ color: 'var(--text-primary)' }}>
-                                                    {h.findings?.length || 0}
-                                                </span>
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <span className="text-[8px] font-black text-red-600 uppercase tracking-wider">Date</span>
-                                                <span className="text-slate-500 font-bold text-xs mt-1">
-                                                    {new Date(h.created_at).toLocaleDateString()}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {/* AI-BRAIN Analyst Snapshot */}
-                                        {(() => {
-                                            const fList = h.findings || [];
-                                            const tp = fList.filter(isFindingTruePositive).length;
-                                            const fp = fList.filter(f => !isFindingTruePositive(f)).length;
-                                            const valCount = fList.filter(f => f.ai_brain_validation || f.ai_validation || f.rf_validation).length;
-                                            return (
-                                                <div className="flex items-center gap-2 mb-5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-red-950/40 text-[10px] font-bold">
-                                                    <Brain className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
-                                                    <span className="text-slate-600 dark:text-slate-400 font-black uppercase text-[8px] tracking-wider">AI-Brain:</span>
-                                                    <span className="text-emerald-600 dark:text-emerald-400 font-black">{tp} TP</span>
-                                                    <span className="text-slate-400">•</span>
-                                                    <span className="text-red-500 font-black">{fp} FP</span>
-                                                    {valCount > 0 && (
-                                                        <span className="text-[9px] text-slate-500 ml-auto font-mono">
-                                                            {Math.round((valCount / Math.max(fList.length, 1)) * 100)}% verified
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            );
-                                        })()}
-
-                                        <div className="pt-5 border-t border-slate-200 dark:border-red-900/10 flex justify-between items-center">
-                                            {/* Quick Compare Trigger (Only in default view) */}
-                                            {selectionMode === null && reports.length > 1 ? (
-                                                <button
-                                                    onClick={(e) => handleQuickCompare(e, h)}
-                                                    className="text-[9px] font-black text-slate-500 hover:text-red-600 dark:hover:text-red-500 flex items-center gap-1 uppercase tracking-wider transition-colors cursor-pointer"
-                                                    title="Quick Compare with another scan"
-                                                >
-                                                    <GitCompare className="w-3.5 h-3.5" /> Compare
-                                                </button>
-                                            ) : <div />}
-
-                                            <span className="text-[10px] font-black text-red-600 group-hover:translate-x-1.5 transition-transform italic uppercase ml-auto">
-                                                {selectionMode ? (isSelected ? 'Terpilih ✓' : 'Klik untuk Pilih') : 'Open Report →'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            /* Flat Linear View */
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {filteredReports.map((h, i) => renderReportCard(h, i))}
+                            </div>
+                        )}
                     </div>
                 )
             ) : (

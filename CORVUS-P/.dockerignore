@@ -12,3 +12,4 @@ tools_output/
 datasets/
 .agents/
 *.tar.gz
+*.exe
