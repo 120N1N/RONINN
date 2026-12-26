@@ -1,106 +1,184 @@
 from typing import Optional, List
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, UploadFile, File, Request
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 import backend.db.models as models
 import backend.db.database as database
 import backend.db.schemas as schemas
 from backend.core.orchestrator import Orchestrator
 from backend.core import auth
 from backend.core.limiter import limiter
+from backend.utils.security import SecurityValidator
+from backend.services.scan_service import enqueue_scan
 import os
-from datetime import datetime
+import time
+import shutil
+import redis
+from datetime import datetime, timedelta
+from backend.config import settings
 
 router = APIRouter()
 orchestrator = Orchestrator()
+
+# Redis client is lazy; every call must be guarded so Redis downtime never breaks auth/API.
+try:
+    redis_client = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True, socket_timeout=1, socket_connect_timeout=1)
+except Exception:
+    redis_client = None
+
+login_attempts = {}  # Fallback in-memory
+_login_lock = __import__("threading").Lock()
+
+
+def _redis_get(key):
+    if not redis_client:
+        return None
+    try:
+        return redis_client.get(key)
+    except Exception:
+        return None
+
+
+def _redis_setex(key, ttl, value):
+    if not redis_client:
+        return
+    try:
+        redis_client.setex(key, ttl, value)
+    except Exception:
+        pass
+
+
+def _redis_incr(key):
+    if not redis_client:
+        return None
+    try:
+        return redis_client.incr(key)
+    except Exception:
+        return None
+
+
+def _redis_expire(key, ttl):
+    if not redis_client:
+        return
+    try:
+        redis_client.expire(key, ttl)
+    except Exception:
+        pass
+
+
+def _redis_delete(key):
+    if not redis_client:
+        return
+    try:
+        redis_client.delete(key)
+    except Exception:
+        pass
+
+
+def _redis_ttl(key):
+    if not redis_client:
+        return -1
+    try:
+        return redis_client.ttl(key)
+    except Exception:
+        return -1
+
 
 # --- AUTH ---
 @router.post("/auth/register")
 def register(user: schemas.UserCreate, db: Session = Depends(database.get_db)):
     if len(user.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
-    db_user = db.query(models.User).filter(models.User.username == user.username).first()
-    if db_user: raise HTTPException(status_code=400, detail="Username taken")
+    username = (user.username or "").strip()
+    email = (user.email or "").strip().lower()
+    if len(username) < 3:
+        raise HTTPException(status_code=400, detail="Username must be at least 3 characters long")
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Invalid email address")
+    db_user = db.query(models.User).filter(models.User.username == username).first()
+    if db_user:
+        raise HTTPException(status_code=400, detail="Username taken")
+    if db.query(models.User).filter(models.User.email == email).first():
+        raise HTTPException(status_code=400, detail="Email already registered")
     hashed = auth.get_password_hash(user.password)
     new_user = models.User(
-        username=user.username, 
-        email=user.email, 
+        username=username,
+        email=email,
         hashed_password=hashed,
         first_name=user.first_name,
         last_name=user.last_name
     )
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Username or email already registered")
     return {"status": "success"}
 
-import time
-from fastapi import Request
-import redis
-from backend.config import settings
 
-# Attempt to connect to Redis for Rate Limiting
-try:
-    redis_client = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
-except Exception:
-    redis_client = None
+def _client_ip(request: Request) -> str:
+    """Only trust forwarding headers when the direct peer is a private proxy (nginx/docker)."""
+    peer = request.client.host if request.client else "unknown"
+    trusted_proxy = False
+    try:
+        import ipaddress
+        trusted_proxy = ipaddress.ip_address(peer).is_private or ipaddress.ip_address(peer).is_loopback
+    except ValueError:
+        trusted_proxy = False
+    if trusted_proxy:
+        forwarded_for = request.headers.get("x-forwarded-for")
+        if forwarded_for:
+            return forwarded_for.split(",")[0].strip()
+        if request.headers.get("x-real-ip"):
+            return request.headers.get("x-real-ip")
+    return peer
 
-login_attempts = {} # Fallback in-memory
 
 @router.post("/auth/login")
 def login(user: schemas.UserLogin, request: Request, db: Session = Depends(database.get_db)):
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        client_ip = forwarded_for.split(",")[0].strip()
-    else:
-        client_ip = request.headers.get("x-real-ip", request.client.host if request.client else "unknown")
-        
+    client_ip = _client_ip(request)
     current_time = time.time()
-    
-    # Check rate limit using Redis if available
-    if redis_client:
-        attempts_key = f"login_fail:{client_ip}"
-        attempts = redis_client.get(attempts_key)
-        if attempts and int(attempts) >= 5:
-            ttl = redis_client.ttl(attempts_key)
-            if ttl > 0:
-                raise HTTPException(status_code=429, detail="Too many failed login attempts. Please try again later.")
-    else:
-        # Fallback to in-memory rate limiting
-        if client_ip in login_attempts:
-            attempts, lockout_time = login_attempts[client_ip]
-            if lockout_time and current_time < lockout_time:
-                raise HTTPException(status_code=429, detail="Too many failed login attempts. Please try again later.")
-            elif lockout_time and current_time >= lockout_time:
-                login_attempts[client_ip] = (0, None)
+
+    attempts = _redis_get(f"login_fail:{client_ip}")
+    if attempts and int(attempts) >= 5:
+        ttl = _redis_ttl(f"login_fail:{client_ip}")
+        if ttl > 0:
+            raise HTTPException(status_code=429, detail="Too many failed login attempts. Please try again later.")
+    if not redis_client:
+        with _login_lock:
+            if client_ip in login_attempts:
+                in_mem_attempts, lockout_time = login_attempts[client_ip]
+                if lockout_time and current_time < lockout_time:
+                    raise HTTPException(status_code=429, detail="Too many failed login attempts. Please try again later.")
+                elif lockout_time and current_time >= lockout_time:
+                    login_attempts[client_ip] = (0, None)
 
     db_user = db.query(models.User).filter(models.User.username == user.username).first()
-    
+
     if not db_user or not auth.verify_password(user.password, db_user.hashed_password):
-        if redis_client:
-            attempts_key = f"login_fail:{client_ip}"
-            current_attempts = redis_client.incr(attempts_key)
-            if current_attempts == 1:
-                redis_client.expire(attempts_key, 900) # Set TTL to 900 seconds (15 mins) on first fail
-        else:
-            attempts, _ = login_attempts.get(client_ip, (0, None))
-            attempts += 1
-            if attempts >= 5:
-                login_attempts[client_ip] = (attempts, current_time + 900)
-            else:
-                login_attempts[client_ip] = (attempts, None)
-            
+        current_attempts = _redis_incr(f"login_fail:{client_ip}")
+        if current_attempts == 1:
+            _redis_expire(f"login_fail:{client_ip}", 900)
+        if not redis_client:
+            with _login_lock:
+                attempts, _ = login_attempts.get(client_ip, (0, None))
+                attempts += 1
+                if attempts >= 5:
+                    login_attempts[client_ip] = (attempts, current_time + 900)
+                else:
+                    login_attempts[client_ip] = (attempts, None)
         raise HTTPException(status_code=401, detail="Invalid credentials")
-        
+
     # Reset attempts on successful login
-    if redis_client:
-        attempts_key = f"login_fail:{client_ip}"
-        redis_client.delete(attempts_key)
-    else:
-        if client_ip in login_attempts:
-            del login_attempts[client_ip]
+    _redis_delete(f"login_fail:{client_ip}")
+    if not redis_client:
+        with _login_lock:
+            login_attempts.pop(client_ip, None)
 
     token = auth.create_access_token(data={"sub": db_user.username})
-    
+
     # Cookie Security Flags
     response = JSONResponse(content={"access_token": token, "token_type": "bearer", "status": "success"})
     response.set_cookie(
@@ -109,91 +187,147 @@ def login(user: schemas.UserLogin, request: Request, db: Session = Depends(datab
         httponly=True,
         secure=(settings.APP_ENV == "production"),
         samesite="lax",
+        path="/",
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     )
     return response
 
 @router.post("/auth/logout")
 def logout(token: str = Depends(auth.oauth2_scheme)):
-    # Blacklist token in Redis
-    if redis_client:
-        ttl = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
-        redis_client.setex(f"blacklist_{token}", ttl, "true")
-        
+    # Blacklist token in Redis (best-effort; never fail logout if Redis is down)
+    _redis_setex(f"blacklist_{token}", settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, "true")
     response = JSONResponse(content={"status": "success", "message": "Berhasil logout."})
-    response.delete_cookie("access_token", httponly=True, secure=(settings.APP_ENV == "production"), samesite="lax")
+    response.delete_cookie("access_token", path="/", httponly=True, secure=(settings.APP_ENV == "production"), samesite="lax")
     return response
 
 @router.get("/auth/me", response_model=schemas.UserResponse)
 def get_me(current_user: models.User = Depends(auth.get_current_user)):
     return current_user
 
-import shutil
-
 @router.put("/auth/profile")
 def update_profile(profile_data: schemas.UserProfileUpdate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
+    new_username = (profile_data.username or "").strip()
+    if len(new_username) < 3:
+        raise HTTPException(status_code=400, detail="Username must be at least 3 characters long")
     # Check if username is being changed and is already taken
-    if profile_data.username != current_user.username:
-        existing_user = db.query(models.User).filter(models.User.username == profile_data.username).first()
+    if new_username != current_user.username:
+        existing_user = db.query(models.User).filter(models.User.username == new_username).first()
         if existing_user:
             raise HTTPException(status_code=400, detail="Username is already taken")
     
-    current_user.username = profile_data.username
+    current_user.username = new_username
     if profile_data.first_name is not None:
         current_user.first_name = profile_data.first_name
     if profile_data.last_name is not None:
         current_user.last_name = profile_data.last_name
         
     if profile_data.password:
+        if len(profile_data.password) < 8:
+            raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
+        if not profile_data.current_password or not auth.verify_password(profile_data.current_password, current_user.hashed_password):
+            raise HTTPException(status_code=400, detail="Current password is incorrect")
         current_user.hashed_password = auth.get_password_hash(profile_data.password)
         
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Username is already taken")
     
     # Issue a new token since username (subject) might have changed
     token = auth.create_access_token(data={"sub": current_user.username})
     return {"status": "success", "access_token": token, "token_type": "bearer"}
 
+ALLOWED_IMAGE_MAGIC = {
+    b"\xff\xd8\xff": ".jpg",
+    b"\x89PNG\r\n\x1a\n": ".png",
+    b"GIF87a": ".gif",
+    b"GIF89a": ".gif",
+}
+MAX_AVATAR_BYTES = 2 * 1024 * 1024
+
 @router.post("/auth/photo")
 def upload_profile_photo(file: UploadFile = File(...), db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
     # Validate file extension
-    ext = os.path.splitext(file.filename)[1].lower()
+    ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
         raise HTTPException(status_code=400, detail="Invalid image format. Allowed: JPG, PNG, WEBP, GIF.")
-        
+
+    content = file.file.read(MAX_AVATAR_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="Empty file.")
+    if len(content) > MAX_AVATAR_BYTES:
+        raise HTTPException(status_code=413, detail="Image too large. Maximum size is 2 MB.")
+
+    is_valid = any(content.startswith(magic) for magic in ALLOWED_IMAGE_MAGIC)
+    if not is_valid and ext == ".webp":
+        is_valid = content[:4] == b"RIFF" and content[8:12] == b"WEBP"
+    if not is_valid:
+        raise HTTPException(status_code=400, detail="File content is not a valid image.")
+
     # Generate unique filename
     import uuid
     filename = f"{current_user.id}_{uuid.uuid4().hex[:8]}{ext}"
     os.makedirs("uploads/avatars", exist_ok=True)
     file_path = os.path.join("uploads", "avatars", filename)
-    
+
     with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-        
+        buffer.write(content)
+
     # Delete old photo if exists
     if current_user.photo_url:
-        old_filename = current_user.photo_url.split("/")[-1]
+        old_filename = os.path.basename(current_user.photo_url.split("?")[0])
         old_path = os.path.join("uploads", "avatars", old_filename)
         if os.path.exists(old_path) and os.path.isfile(old_path):
             try:
                 os.remove(old_path)
             except Exception:
                 pass
-                
-    photo_url = f"{settings.API_BASE_URL.rstrip('/api')}/static/avatars/{filename}"
+
+    base = settings.API_BASE_URL.removesuffix("/api").rstrip("/")
+    photo_url = f"{base}/static/avatars/{filename}"
     current_user.photo_url = photo_url
     db.commit()
-    
+
     return {"status": "success", "photo_url": photo_url}
 
 # --- SCAN CORE ---
 @router.post("/scan")
 @limiter.limit("2/minute")
 def start_scan(request: Request, payload: schemas.ScanRequest, background_tasks: BackgroundTasks, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
-    new_scan = models.Scan(target=payload.target, mode=payload.mode, status="PENDING", progress=0, user_id=current_user.id)
+    try:
+        target = SecurityValidator.validate_target(payload.target)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid target: {exc}")
+
+    now = datetime.utcnow()
+    # Daily quota per user
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    scans_today = db.query(models.Scan).filter(
+        models.Scan.user_id == current_user.id,
+        models.Scan.created_at >= day_start,
+    ).count()
+    if scans_today >= settings.RATE_LIMIT_PER_USER_DAY:
+        raise HTTPException(status_code=429, detail=f"Daily scan quota reached ({settings.RATE_LIMIT_PER_USER_DAY} scans/day).")
+
+    # Cooldown between scans
+    last_scan = db.query(models.Scan).filter(models.Scan.user_id == current_user.id).order_by(models.Scan.created_at.desc()).first()
+    if last_scan and last_scan.created_at:
+        elapsed = (now - last_scan.created_at).total_seconds()
+        if elapsed < settings.COOLDOWN_BETWEEN_SCANS_SEC:
+            wait = int(settings.COOLDOWN_BETWEEN_SCANS_SEC - elapsed) + 1
+            raise HTTPException(status_code=429, detail=f"Cooldown active. Try again in {wait} seconds.")
+
+    # Queue limit
+    active_count = db.query(models.Scan).filter(models.Scan.status.in_(["RUNNING", "PENDING"])).count()
+    if active_count >= settings.QUEUE_LIMIT:
+        raise HTTPException(status_code=429, detail="Scan queue is full. Please try again later.")
+
+    new_scan = models.Scan(target=target, mode=payload.mode, status="PENDING", progress=0, user_id=current_user.id)
     db.add(new_scan)
     db.commit()
     db.refresh(new_scan)
-    background_tasks.add_task(orchestrator.run_scan, new_scan.id, payload.target, payload.mode)
+    enqueue_scan(new_scan.id, target, payload.mode)
     return new_scan
 
 @router.get("/scans/active")
@@ -218,7 +352,7 @@ def ensure_ai_summary(scan: models.Scan) -> dict:
         (f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("is_valid") is True
         or f.get("ai_brain_valid") is True
         or (f.get("rf_validation") or {}).get("predicted_class") == "Valid Finding"
-        or float(f.get("confidence_score") or 0.0) >= 50.0
+        or float(f.get("confidence_score") or 0.0) >= 70.0
     ))
     fp_count = max(0, len(findings) - tp_count)
     avg_conf = (

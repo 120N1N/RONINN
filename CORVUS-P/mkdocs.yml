@@ -19,12 +19,9 @@ nav:
   - Getting Started: getting-started.md
   - User Guide:
     - Overview: user-guide/overview.md
-    - Scanning: user-guide/scan.md
-    - Reports: user-guide/reports.md
   - Developer Guide:
     - API Integration: developer-guide/api-integration.md
   - Reference:
-    - Vulnerability List: reference/vulnerabilities.md
     - Tools: reference/tools.md
 markdown_extensions:
   - admonition

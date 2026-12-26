@@ -1,7 +1,7 @@
 import json
 import os
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from backend.core.llm_providers import call_llm
 
 class EvolutionEngine:
@@ -53,11 +53,12 @@ class EvolutionEngine:
             json.dump(data, f, indent=4)
 
     @classmethod
-    def propose_mutation(cls, failed_context: str) -> None:
+    def propose_mutation(cls, failed_context: str, benchmark_score: Optional[float] = None) -> None:
         """
         1. Membuat variasi Prompt baru akibat terjadinya Failed Context.
-        2. Melakukan pengujian paralel (Simulated A/B Testing).
+        2. Skor kandidat HARUS berasal dari benchmark nyata (benchmark_score).
         3. Menerapkan Monotonic Gate (Hanya Commit jika score Naik).
+        Tanpa benchmark_score, kandidat tidak pernah dipromosikan.
         """
         memory = cls._load_memory()
         current_score = memory.get("accuracy_score", 0.0)
@@ -90,12 +91,18 @@ agar AI tidak jatuh ke jebakan yang sama, tapi jangan merusak aturan lama.
                 
             print(f"    [Corvence-Mutator] 🧪 Kandidat mutasi rule baru diciptakan!")
             
-            # 2. EVALUASI MONOTONIK (SIMULASI LLM-AS-A-JUDGE)
-            # Pada implementasi nyata, kita menguji 100 benchmark. Di sini kita fungsikan perhitungan heuristik/simulasi score.
-            # Asumsikan rule baru menaikkan akurasi +2.5 hingga +4.3% (Simulasi Evaluasi)
-            import random
-            score_delta = random.uniform(0.5, 4.5) 
-            new_score = round(current_score + score_delta, 2)
+            # 2. EVALUASI MONOTONIK: hanya dari benchmark nyata, tidak ada skor acak.
+            if benchmark_score is None:
+                memory.setdefault("pending_candidates", []).append({
+                    "rule": candidate_rule,
+                    "context": failed_context[:200],
+                    "status": "needs_benchmark",
+                })
+                cls._save_memory(memory)
+                print("    [Corvence-Mutator] ⏸️ Tidak ada benchmark_score nyata; kandidat disimpan sebagai pending (tidak dipromosikan).")
+                return
+            new_score = round(float(benchmark_score), 2)
+            score_delta = round(new_score - current_score, 2)
             
             # 3. KEPUTUSAN KOMIT (THE MONOTONIC GATE)
             if new_score > current_score: # Wajib Naik!
@@ -106,15 +113,14 @@ agar AI tidak jatuh ke jebakan yang sama, tapi jangan merusak aturan lama.
                 memory["accuracy_score"] = new_score
                 memory["rules"].append(candidate_rule)
                 
-                log_msg = f"[PROMOTED v{new_version}] Accuracy: {new_score}% (+{round(score_delta, 2)}%). Konteks: {failed_context[:30]}..."
+                log_msg = f"[PROMOTED v{new_version}] Accuracy: {new_score}% ({score_delta:+.2f}%). Konteks: {failed_context[:30]}..."
                 memory["evolution_log"].append(log_msg)
                 
                 cls._save_memory(memory)
-                print(f"    [Corvence-Mutator] 📈 EVOLUSI BERHASIL! (Grafik Naik: +{round(score_delta,2)}%).")
+                print(f"    [Corvence-Mutator] 📈 EVOLUSI BERHASIL! (Skor benchmark: {score_delta:+.2f}%).")
                 print(f"    [Corvence-Mutator]    Aturan Baru Disahkan ke v{new_version}")
             else:
-                # Regresi (Akurasi Turun). HARUS DI ROLLBACK!
-                print(f"    [Corvence-Mutator] 🛑 REGRESI TERDETEKSI! Skor Turun menjadi {new_score}%. (ROLLBACK/REJECTED)")
+                print(f"    [Corvence-Mutator] 🛑 REGRESI TERDETEKSI! Skor benchmark menjadi {new_score}%. (ROLLBACK/REJECTED)")
                 
         except Exception as e:
             print(f"    [Corvence-Mutator] ⚠️ Gagal melakukan mutasi: {e}")

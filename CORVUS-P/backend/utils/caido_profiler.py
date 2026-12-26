@@ -2,7 +2,7 @@ import os
 import json
 import shutil
 import subprocess
-import random
+import random  # noqa: F401 (kept for backwards compatibility; profiler no longer fabricates values)
 from abc import ABC, abstractmethod
 from urllib.parse import urlparse
 
@@ -91,10 +91,8 @@ class HeuristicProfiler(BaseProfiler):
             else:
                 request_verb = "GET"
 
-            # Parameter count heuristic
+            # Parameter count heuristic (only real query params; no fabricated values)
             param_count = len(query.split("&")) if query else 0
-            if request_verb in ["POST", "PUT"]:
-                param_count += random.randint(1, 4) # body parameters
 
             # Auth header presence heuristic
             auth_headers_present = 1 if any(k in path for k in ["admin", "user", "private", "api", "dashboard", "settings"]) else 0
@@ -112,27 +110,12 @@ class HeuristicProfiler(BaseProfiler):
             # Path depth estimation
             endpoint_depth = len([p for p in path.split("/") if p])
 
-            # Realistic response sizes based on depth/auth/type
-            if "admin" in path or "dashboard" in path:
-                size_mean = random.randint(15000, 45000)
-            elif "api" in path:
-                size_mean = random.randint(200, 2500)
-            elif path in ["", "/"]:
-                size_mean = random.randint(8000, 15000)
-            else:
-                size_mean = random.randint(1000, 5000)
+            # Response size is unknown without real traffic capture: keep 0.0 instead of fabricating.
+            size_mean = 0.0
+            size_std = 0.0
 
-            size_std = int(size_mean * random.uniform(0.05, 0.25))
-
-            # Status codes selection
-            status_codes = [200]
-            if auth_headers_present:
-                status_codes.extend([401, 403])
-            if "search" in path or "proxy" in path:
-                status_codes.extend([500, 302])
-            
-            # Keep status list unique and sorted
-            status_codes_seen = sorted(list(set(status_codes)))
+            # Status codes are unknown without real traffic capture: keep empty instead of fabricating.
+            status_codes_seen = []
 
             profile_data[url] = {
                 "request_verb": request_verb,
@@ -142,7 +125,8 @@ class HeuristicProfiler(BaseProfiler):
                 "response_size_mean": float(size_mean),
                 "response_size_std": float(size_std),
                 "status_codes_seen": status_codes_seen,
-                "endpoint_depth": endpoint_depth
+                "endpoint_depth": endpoint_depth,
+                "source": "heuristic",
             }
 
         # Save result to tools_output/<scan_id>/caido_profile.json

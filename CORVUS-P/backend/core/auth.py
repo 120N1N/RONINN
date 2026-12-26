@@ -28,12 +28,23 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
 
 import redis
 try:
-    redis_client = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
+    redis_client = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True, socket_timeout=1, socket_connect_timeout=1)
 except Exception:
     redis_client = None
 
+
+def _is_blacklisted(token: str) -> bool:
+    if not redis_client:
+        return False
+    try:
+        return bool(redis_client.get(f"blacklist_{token}"))
+    except Exception:
+        # Redis unavailable: fail-open so auth still works
+        return False
+
+
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(database.get_db)):
-    if redis_client and redis_client.get(f"blacklist_{token}"):
+    if _is_blacklisted(token):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token has been blacklisted (Logged out)",

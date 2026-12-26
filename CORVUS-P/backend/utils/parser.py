@@ -62,9 +62,12 @@ class Parser:
                     data = json.loads(line)
                     results.append({
                         "type": "xss",
+                        "name": "Cross-Site Scripting (XSS)",
                         "severity": "HIGH",
                         "source": "dalfox",
                         "endpoint": data.get("url"),
+                        "location": data.get("url"),
+                        "payload": data.get("payload") or data.get("poc") or "",
                         "raw": data,
                         "confidence": 1.0
                     })
@@ -75,10 +78,106 @@ class Parser:
                 url = parts[-1] if parts else "unknown"
                 results.append({
                     "type": "xss",
+                    "name": "Cross-Site Scripting (XSS)",
                     "severity": "HIGH",
                     "source": "dalfox",
                     "endpoint": url,
+                    "location": url,
                     "raw": line,
                     "confidence": 0.9
                 })
+        return results
+
+    @staticmethod
+    def parse_ffuf_json(output: str) -> List[Dict[str, Any]]:
+        """Parses FFuf JSON output (either a JSON string or a path to the -o file)."""
+        results = []
+        data = None
+        if output:
+            try:
+                data = json.loads(output)
+            except (json.JSONDecodeError, TypeError):
+                try:
+                    if isinstance(output, str) and re.search(r'\.json$', output.strip(), re.IGNORECASE):
+                        with open(output.strip(), 'r', encoding='utf-8') as fh:
+                            data = json.load(fh)
+                except Exception:
+                    data = None
+        if not isinstance(data, dict):
+            return results
+        for item in data.get('results') or []:
+            endpoint = item.get('url') or item.get('input', {}).get('FUZZ')
+            if not endpoint:
+                continue
+            status = item.get('status')
+            severity = 'MEDIUM' if status in (401, 403) else 'LOW'
+            results.append({
+                'type': 'directory_discovery',
+                'name': 'Exposed Directory or File',
+                'severity': severity,
+                'source': 'ffuf',
+                'endpoint': endpoint,
+                'location': endpoint,
+                'status_code': status,
+                'length': item.get('length'),
+                'raw': item,
+                'confidence': 0.8,
+            })
+        return results
+
+    @staticmethod
+    def parse_sqlmap(output: str, endpoint: str = '', payload: str = '') -> List[Dict[str, Any]]:
+        """Parses SQLMap console output for confirmed injectable parameters."""
+        results = []
+        if not output:
+            return results
+        vulnerable = 'is vulnerable' in output.lower() or ('Parameter:' in output and 'Type:' in output)
+        if not vulnerable:
+            return results
+        param_match = re.search(r'Parameter:\s*([^\s(]+)', output, re.IGNORECASE)
+        type_match = re.search(r'Type:\s*([^\n]+)', output, re.IGNORECASE)
+        results.append({
+            'type': 'sql_injection',
+            'name': 'SQL Injection',
+            'severity': 'HIGH',
+            'source': 'sqlmap',
+            'endpoint': endpoint,
+            'location': endpoint,
+            'parameter': param_match.group(1) if param_match else '',
+            'payload': payload,
+            'description': f"SQLMap confirmed injection. Type: {type_match.group(1).strip() if type_match else 'unknown'}",
+            'raw': output[-4000:],
+            'confidence': 0.95,
+        })
+        return results
+
+    @staticmethod
+    def parse_loxs(output: str, base_url: str = '') -> List[Dict[str, Any]]:
+        """Best-effort parser for Loxs text output; ignores lines without a finding marker."""
+        results = []
+        if not output:
+            return results
+        for raw_line in output.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            low = line.lower()
+            if not any(marker in low for marker in ('[vuln', 'vulnerable', '[+]', 'found')):
+                continue
+            url_match = re.search(r'https?://\S+', line)
+            endpoint = url_match.group(0).rstrip('.,;') if url_match else base_url
+            vuln_type = 'open_redirect' if 'redirect' in low else (
+                'xss' if 'xss' in low else ('lfi' if 'lfi' in low else (
+                    'sql_injection' if 'sql' in low else 'parameter_injection')))
+            results.append({
+                'type': vuln_type,
+                'name': vuln_type.replace('_', ' ').title(),
+                'severity': 'HIGH' if vuln_type in ('xss', 'sql_injection', 'lfi') else 'MEDIUM',
+                'source': 'loxs',
+                'endpoint': endpoint,
+                'location': endpoint,
+                'description': line[:500],
+                'raw': line,
+                'confidence': 0.7,
+            })
         return results

@@ -73,15 +73,37 @@ def get_active_scans_count(db: Session) -> int:
     return db.query(models.Scan).filter(models.Scan.status == "RUNNING").count()
 
 import os
-import threading
+from concurrent.futures import ThreadPoolExecutor
+
 from backend.core.orchestrator import Orchestrator
 
+# Bounded local runner: at most MAX_CONCURRENT_SCAN scans execute at once; the rest wait in queue.
+_local_executor = ThreadPoolExecutor(max_workers=max(1, settings.MAX_CONCURRENT_SCAN), thread_name_prefix="corvus-scan")
+
+
+def _run_local(scan_id: str, target: str, mode: str):
+    try:
+        Orchestrator().run_scan(scan_id, target, mode)
+    except Exception as exc:  # pragma: no cover - defensive
+        import logging
+        from backend.db.database import SessionLocal
+        from backend.db import models
+        logging.getLogger("corvus.scan").exception("Local scan failed: %s", exc)
+        db = SessionLocal()
+        try:
+            scan = db.query(models.Scan).filter(models.Scan.id == scan_id).first()
+            if scan:
+                scan.status = "FAILED"
+                scan.current_step = f"FAILED: {str(exc)[:200]}"
+                db.commit()
+        finally:
+            db.close()
+
+
 def enqueue_scan(scan_id: str, target: str, mode: str):
-    """ Enqueue task to Celery or run locally. """
+    """ Enqueue task to Celery or run locally (bounded thread pool). """
     if os.getenv("USE_LOCAL_TASK_RUNNER") == "true":
         print(f"[!] Running scan {scan_id} in Local Mode...")
-        # Jalankan di thread terpisah agar tidak memblock API
-        thread = threading.Thread(target=Orchestrator().run_scan, args=(scan_id, target, mode))
-        thread.start()
+        _local_executor.submit(_run_local, scan_id, target, mode)
     else:
         run_orchestrator_task.delay(scan_id, target, mode)

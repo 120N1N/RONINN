@@ -7,7 +7,8 @@ Corvus is a sophisticated security orchestration platform designed for automated
 - **Real-time Monitoring**: WebSocket-based progress updates.
 - **Agentic AI Deep Validate**: LLM-powered automatic fetching and DOM validation for Client-Side vulnerabilities to eliminate False Positives.
 - **Vulnerability Analysis**: Automatic deduplication and normalization of findings with LLM assistance.
-- **Per-User API Keys**: Secure, isolated LLM API key management for individual authenticated users.
+- **Custom API Keys (Per-User)**: Setiap user dapat menambahkan endpoint API HTTP miliknya sendiri (URL, header, API key, model) dari menu **API**; tersimpan terenkripsi dan dipakai untuk analisis AI.
+- **Burp Suite MCP Server Integration**: Hubungkan Burp Suite MCP Server extension dari menu **API → Burp MCP**, lihat daftar tools, dan panggil tool langsung dari Corvus.
 - **JS Secret Extraction**: Deep parsing of JavaScript files for leaked secrets.
 - **Modern Stack**: FastAPI, Celery, Redis, PostgreSQL, and React.
 - **Dockerized**: One-command deployment.
@@ -43,9 +44,11 @@ Cara ini paling mudah karena Docker akan otomatis menyalakan Frontend, Backend, 
    - **Bagi pengguna Windows (Manual Docker Compose)**:
      Jalankan dua perintah ini secara berurutan:
      ```bash
-     docker-compose up -d --build
-     docker-compose exec api alembic upgrade head || docker-compose exec api python migrate.py
+     docker compose up -d --build
+     docker compose exec api alembic upgrade head || docker compose exec api python migrate.py
      ```
+   Atau buat `.env` dulu dari template: `cp .env.example .env` lalu isi `JWT_SECRET` (minimal 32 karakter acak),
+   `ENCRYPTION_KEY`, dan `POSTGRES_PASSWORD`.
 4. **Selesai!** Anda bisa mengakses aplikasi melalui browser:
    - Tampilan Web (Frontend): `http://localhost` (Docker menyetelnya di port 80)
    - Dokumentasi API Backend: `http://localhost:8000/api/docs`
@@ -73,7 +76,7 @@ Gunakan cara ini jika Anda ingin memodifikasi kode (sebagai developer) atau sist
    `npm install`
 4. Nyalakan server tampilan web: 
    `npm run dev`
-5. Frontend biasanya bisa diakses di `http://localhost:5173` atau `http://localhost:3000` sesuai info di terminal.
+5. Frontend biasanya bisa diakses di `http://localhost:5173` sesuai info di terminal.
 
 ---
 
@@ -86,7 +89,7 @@ Cukup *copy-paste* perintah di bawah ini secara berurutan ke terminal Anda agar 
 1. **Update sistem dan install Git & Docker:**
    ```bash
    sudo apt update && sudo apt upgrade -y
-   sudo apt install git docker.io docker-compose -y
+   sudo apt install git docker.io docker compose -y
    ```
 
 2. **Nyalakan layanan Docker dan cek versinya (Verifikasi):**
@@ -94,7 +97,7 @@ Cukup *copy-paste* perintah di bawah ini secara berurutan ke terminal Anda agar 
    sudo systemctl start docker
    sudo systemctl enable docker
    docker --version
-   docker-compose --version
+   docker compose --version
    ```
    *(Pastikan tidak ada error dan versi Docker muncul di layar)*
 
@@ -120,6 +123,13 @@ Jika ada pembaruan kode terbaru, Anda tidak perlu menginstal ulang dari awal. Cu
 bash update_vps.sh
 ```
 Script ini otomatis akan menarik kode baru, mengatur API Key bawaan (Dual-LLM), dan merestart server Anda dengan bersih.
+
+## Local E2E Lab & Evidence Tooling
+Untuk uji pipeline lokal yang berizin dan pengumpulan bukti run nyata:
+- `python scripts/check_e2e_readiness.py` — cek kesiapan Docker/WSL, scanner, browser, dan wordlist (read-only).
+- `python scripts/local_lab_server.py --port 8888` — lab target lokal rentan (hanya `127.0.0.1`) untuk latihan scanner.
+- `python scripts/collect_scan_evidence.py --scan-id <id>` — ekspor bundel bukti read-only (scan, temuan, log, `tools_output`, manifest SHA-256).
+- Panduan lengkap: `docs/runbook_e2e_local.md`.
 
 ## Ethical Use
 Corvus is intended for authorized security testing only. Scanning targets without explicit permission is illegal and unethical.

@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import os
 from backend.config import settings
-from backend.api import routes, websocket, health, llm, preprocess, train
+from backend.api import routes, websocket, health, llm, preprocess, train, integrations
 from backend.db.database import engine, Base
 import logging
 from logging.handlers import RotatingFileHandler
@@ -34,6 +34,11 @@ try:
             conn.execute(text("ALTER TABLE scans ADD COLUMN logs JSON DEFAULT '[]'"))
             conn.commit()
         logging.info("Auto-migration: Added 'logs' column to scans table.")
+    if 'duration_seconds' not in columns:
+        with engine.connect() as conn:
+            conn.execute(text("ALTER TABLE scans ADD COLUMN duration_seconds FLOAT"))
+            conn.commit()
+        logging.info("Auto-migration: Added 'duration_seconds' column to scans table.")
 except Exception as mig_err:
     logging.warning(f"Auto-migration skipped or failed: {mig_err}")
 
@@ -58,6 +63,7 @@ app = FastAPI(
 async def startup_event():
     import asyncio
     from backend.api.websocket import set_server_loop
+    logging.info("Corvus Backend starting up...")
     try:
         set_server_loop(asyncio.get_running_loop())
     except Exception:
@@ -146,7 +152,7 @@ async def custom_http_exception_handler(request: Request, exc: StarletteHTTPExce
                 <h1>404</h1>
                 <h2>Target Not Found</h2>
                 <p>Anda mengakses URL Server Backend. Silakan kembali ke layar Antarmuka (UI).</p>
-                <a href="http://localhost:3000/">Kembali ke Dashboard</a>
+                <a href="/">Kembali ke Dashboard</a>
             </div>
         </body>
         </html>
@@ -160,13 +166,9 @@ app.include_router(routes.router, prefix="/api", tags=["core"])
 app.include_router(llm.router, prefix="/api", tags=["llm"])
 app.include_router(preprocess.router, prefix="/api", tags=["ml"])
 app.include_router(train.router, prefix="/api", tags=["ml"])
+app.include_router(integrations.router, prefix="/api", tags=["integrations"])
 app.include_router(health.router, prefix="/api", tags=["system"])
 app.include_router(websocket.router, prefix="/api", tags=["realtime"])
-
-@app.on_event("startup")
-async def startup_event():
-    # Check dependencies (DB, Redis, Tools)
-    logging.info("Corvus Backend starting up...")
 
 if __name__ == "__main__":
     uvicorn.run("backend.app:app", host="0.0.0.0", port=8000, reload=True)

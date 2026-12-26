@@ -1,0 +1,21 @@
+# BAB V: KESIMPULAN DAN SARAN
+
+> **Catatan pembaruan (26 Desember 2026).** Bab ini menggantikan narasi lama yang memuat klaim DS-05 30.000 rekaman/92,80%, 6.000 data uji independen, tujuh fitur heuristik, verifikasi manual 100 sampel empiris, dan estimasi waktu sebagai hasil terukur. Salinan asli diarsipkan di `docs/_archive_pre_audit_2026-12-25/`. Acuan berlaku: `TA DARREL .docx` revisi 25-26 Desember 2026, `Audit_Klarifikasi_15_Pertanyaan.docx`, dan `Validation_Report.docx`.
+
+## 5.1. Kesimpulan
+
+1. **Rancang Bangun dan Integrasi Platform Orkestrasi.** Platform CORVUS dirancang dengan arsitektur layanan terkontainerisasi (FastAPI, React 18, PostgreSQL, Redis/Celery) dan mengorkestrasikan lima scanner DAST: Nuclei, Dalfox, Loxs, FFuf, dan SQLMap. Backend telah direkonsiliasi dengan rumus *confidence score* yang dirancang dan lulus 22 unit test; Playwright di-*mock* dan eksekusi end-to-end dengan Docker, biner scanner, Redis, serta browser nyata belum terbukti. Karena itu, klaim stabilitas operasional lapangan dan verifikasi manual pada situs target ditarik.
+
+2. **Model Random Forest dan Reproduksi Metrik.** Artefak `rf_ds5_est100.pkl` (SHA-256 prefix `A9C8DC0138E929C8`, 6.441.161 byte) tertaut pada basis data `CORVUSTEST/corvus_red.db` ke DiverseVul Dataset (330.492 baris, 14 fitur) dengan 100 pohon, Gini, `class_weight=balanced`, `max_depth=15`, dan `random_state=42`. Metrik artefak—akurasi 58,66%, presisi 7,22%, recall 52,39%, F1 12,69%, dan FPR 40,96% pada 66.099 baris (TP 1.985, TN 36.788, FP 25.522, FN 1.804)—telah direproduksi ulang secara independen dalam audit: rekonstruksi dari berkas mentah DiverseVul dengan logika praproses 14 fitur dan split berstrata 80:20 (`random_state=42`) menghasilkan 264.393 baris latih dan 66.099 baris uji yang identik, serta prediksi dan *confusion matrix* yang identik (0 perbedaan). Klaim DS-05 30.000 rekaman/92,80% tetap ditarik karena berkas dan skripnya tidak ditemukan. Model ini dilatih pada kode sumber statis C/C++, bukan temuan HTTP, sehingga belum tervalidasi untuk domain DAST.
+
+3. **Benchmark Sintetis dan Keterbatasan Bukti.** CSV benchmark 100 temuan (38 valid, 62 false positive) berprovenance skor tidak diketahui dan bukan hasil pemindaian website nyata maupun verifikasi manual. Pada ambang operasional 0,70, 39 temuan lolos (35 TP, 4 FP, 3 FN, 58 TN), menurunkan false-positive ratio dari 62,00% menjadi 10,26% (83,45% relatif), menaikkan presisi dari 38,00% menjadi 89,74% dan F1 dari 55,07% menjadi 90,91%, dengan recall turun dari 100% menjadi 92,11% dan FPR 6,45%. Nilai ini adalah sifat CSV, bukan kinerja lapangan. Ambang 0,50 menghasilkan F1 lebih tinggi (91,6%) pada sampel yang sama, sehingga 0,70 hanya pilihan operasional dan belum tervalidasi independen. Distribusi konsensus multi-tool ditarik karena tidak dapat direkonstruksi dari CSV. Estimasi penghematan waktu (61,00% tinjauan manual; 58,66% total audit) memakai asumsi 341,0 detik, 0,8 detik, 2,4 detik, dan 1,45 menit per alert tanpa log pengukuran. Jalur LLM Phase 6.5 AI-BRAIN adalah validator hibrida yang dapat memengaruhi *verdict*, severity, dan keyakinan temuan; kontribusinya belum diisolasi dari metrik.
+
+## 5.2. Saran
+
+1. **Pengujian End-to-End dan Validasi Lapangan.** Jalankan uji end-to-end dengan Docker, kelima biner scanner, Redis/Celery, dan Playwright nyata pada target berizin, lalu bandingkan dengan ground truth manual independen sebelum membuat klaim kinerja lapangan.
+
+2. **Konsistensi Artefak dan Domain Data.** Selaraskan implementasi ekstraksi 14 fitur antara salinan repositori, arsipkan skrip split/pelatihan yang telah diverifikasi, dan latih serta evaluasi model pada data yang sesuai dengan temuan HTTP, bukan hanya kode sumber statis C/C++.
+
+3. **Benchmark dan Ambang Batas.** Hasilkan skor benchmark melalui inferensi model terdeploy, lengkapi metadata target/endpoint/fitur, verifikasi label secara manual, dan validasi ambang pada data terpisah.
+
+4. **Transparansi Kontribusi LLM dan Validasi Konteks.** Isolasi kontribusi AI-BRAIN dari Random Forest, evaluasi perilaku jalur *refusal*, serta kembangkan validasi DOM/AST JavaScript, kalibrasi soft-404, dan deteksi pola header untuk mengurangi galat yang teridentifikasi.

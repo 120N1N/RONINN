@@ -50,6 +50,12 @@ class Settings(BaseSettings):
         "http://corvusnoct.my.id"
     ]
 
+    # User custom API integrations
+    USER_API_TIMEOUT: int = 60
+    USER_API_MAX_RESPONSE_CHARS: int = 200000
+    MCP_TIMEOUT: int = 30
+    ALLOW_PRIVATE_USER_API: bool = True  # allow local LLM endpoints (Ollama/LM Studio); metadata IPs always blocked
+
     # New Enhancement Settings
     SCAN_CACHE_TTL: int = 3600
     ENABLE_CUSTOM_VULNS: bool = True

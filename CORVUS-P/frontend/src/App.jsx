@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import ReportsPage from './pages/ReportsPage';
 
 import Models from './pages/Models';
+import ApiKeys from './pages/ApiKeys';
 import Profile from './pages/Profile';
 import DocsPage from './pages/DocsPage';
 import PrivacyPage from './pages/PrivacyPage';
@@ -60,7 +61,7 @@ function App() {
                     <Routes>
                         <Route path="/" element={<Dashboard user={user} />} />
                         <Route path="/reports" element={<ReportsPage />} />
-
+                        <Route path="/api-keys" element={<ApiKeys />} />
                         <Route path="/models" element={<Models />} />
                         <Route path="/profile" element={<Profile user={user} fetchMe={fetchMe} />} />
                         <Route path="/docs" element={<DocsPage />} />

@@ -1,4 +1,6 @@
 import os
+import re
+import hashlib
 import joblib
 import logging
 import math
@@ -10,6 +12,51 @@ from sqlalchemy.orm import Session
 from backend.db import models
 
 logger = logging.getLogger("corvus.confidence")
+
+HEURISTIC_FEATURES = [
+    'entropy_payload',
+    'length_ratio',
+    'status_code_shift',
+    'dom_reflection_flag',
+    'response_time_delta',
+    'pattern_regex_severity',
+    'multi_tool_consensus',
+]
+MAX_CONSENSUS_TOOLS = 5.0
+
+
+def extract_tool_tokens(finding: Dict[str, Any]) -> List[str]:
+    """Mengambil daftar unik nama perkakas dari field source/tools_detected."""
+    raw_parts = []
+    for key in ('tools_detected', 'tools', 'source'):
+        val = finding.get(key)
+        if isinstance(val, (list, tuple, set)):
+            raw_parts.extend(str(x) for x in val)
+        elif val:
+            raw_parts.extend(re.split(r'[,;/|+]', str(val)))
+
+    tokens = set()
+    for part in raw_parts:
+        token = part.strip().lower()
+        if token and token not in ('unknown', 'none', 'n/a', 'null'):
+            tokens.add(token)
+    return sorted(tokens)
+
+
+def calculate_tool_consensus(finding: Dict[str, Any], max_tools: float = MAX_CONSENSUS_TOOLS) -> float:
+    """S_tool = jumlah perkakas unik yang melaporkan temuan / 5 (0.0 - 1.0)."""
+    tokens = extract_tool_tokens(finding)
+    if not tokens:
+        return 0.0
+    return min(1.0, len(tokens) / max_tools)
+
+
+def _stable_hash_bucket(text: str, buckets: int = 100) -> float:
+    """Encoding kategorikal deterministik lintas proses (bukan hash() Python)."""
+    if not text:
+        return 0.0
+    digest = hashlib.md5(text.strip().lower().encode('utf-8')).hexdigest()
+    return float(int(digest[:8], 16) % buckets)
 
 def get_active_rf_model(db: Optional[Session] = None) -> Tuple[Optional[Any], Optional[Dict[str, Any]]]:
     """
@@ -106,12 +153,12 @@ def extract_finding_features(finding: Dict[str, Any], feature_names: List[str]) 
         # Scanner Tool Source
         elif feat_lower in ['tool_source', 'source', 'tool', 'scanner']:
             src = str(finding.get('source', '')).strip().lower()
-            row[feat] = float(abs(hash(src)) % 100) if src else 0.0
+            row[feat] = _stable_hash_bucket(src) if src else 0.0
 
         # OWASP Category
         elif feat_lower in ['owasp_category', 'category', 'owasp_code']:
             cat = str(finding.get('owasp_code') or finding.get('category', '')).strip().lower()
-            row[feat] = float(abs(hash(cat)) % 100) if cat else 0.0
+            row[feat] = _stable_hash_bucket(cat) if cat else 0.0
 
         # Endpoint Depth
         elif feat_lower == 'endpoint_depth':
@@ -161,7 +208,7 @@ def extract_finding_features(finding: Dict[str, Any], feature_names: List[str]) 
         # Caido Content Type
         elif feat_lower == 'caido_content_type':
             ct = str(finding.get('caido_content_type', '')).strip().lower()
-            row[feat] = float(abs(hash(ct)) % 100) if ct else 0.0
+            row[feat] = _stable_hash_bucket(ct) if ct else 0.0
 
         # Caido Response Size Mean
         elif feat_lower == 'caido_response_size_mean':
@@ -208,8 +255,15 @@ def extract_finding_features(finding: Dict[str, Any], feature_names: List[str]) 
 
         # Heuristic 2: Length Ratio
         elif feat_lower == 'length_ratio':
-            resp_size = float(finding.get('caido_response_size_mean', 1000.0) or 1000.0)
-            row[feat] = resp_size / 1000.0
+            try:
+                resp_size = float(finding.get('caido_response_size_mean', 1000.0) or 1000.0)
+            except (ValueError, TypeError):
+                resp_size = 1000.0
+            try:
+                baseline = float(finding.get('caido_baseline_size_mean', 1000.0) or 1000.0)
+            except (ValueError, TypeError):
+                baseline = 1000.0
+            row[feat] = resp_size / max(baseline, 1.0)
 
         # Heuristic 3: Status Code Shift
         elif feat_lower == 'status_code_shift':
@@ -219,12 +273,30 @@ def extract_finding_features(finding: Dict[str, Any], feature_names: List[str]) 
 
         # Heuristic 4: DOM Reflection Flag
         elif feat_lower == 'dom_reflection_flag':
+            if finding.get('dom_reflection_flag') is not None:
+                try:
+                    row[feat] = 1.0 if float(finding.get('dom_reflection_flag')) > 0 else 0.0
+                    continue
+                except (ValueError, TypeError):
+                    pass
             payload = str(finding.get('payload', '') or '').strip()
             resp = str(finding.get('evidence', '') or '').strip()
             row[feat] = 1.0 if (len(payload) > 2 and payload in resp) else 0.0
 
         # Heuristic 5: Response Time Delta
         elif feat_lower == 'response_time_delta':
+            if finding.get('response_time_delta') is not None:
+                try:
+                    row[feat] = float(finding.get('response_time_delta'))
+                    continue
+                except (ValueError, TypeError):
+                    pass
+            try:
+                if finding.get('caido_response_time_ms') is not None and finding.get('caido_baseline_time_ms') is not None:
+                    row[feat] = float(finding.get('caido_response_time_ms')) - float(finding.get('caido_baseline_time_ms'))
+                    continue
+            except (ValueError, TypeError):
+                pass
             row[feat] = 0.0
 
         # Heuristic 6: Pattern Regex Severity
@@ -235,9 +307,8 @@ def extract_finding_features(finding: Dict[str, Any], feature_names: List[str]) 
 
         # Heuristic 7: Multi Tool Consensus
         elif feat_lower == 'multi_tool_consensus':
-            src = str(finding.get('source', ''))
-            count = len(src.split(',')) if ',' in src else (2 if '/' in src else 1)
-            row[feat] = float(count)
+            tokens = extract_tool_tokens(finding)
+            row[feat] = float(len(tokens)) if tokens else 0.0
 
         # Generic Fallback
         else:
@@ -246,7 +317,7 @@ def extract_finding_features(finding: Dict[str, Any], feature_names: List[str]) 
                 try:
                     row[feat] = float(val)
                 except (ValueError, TypeError):
-                    row[feat] = float(abs(hash(str(val))) % 100)
+                    row[feat] = _stable_hash_bucket(str(val))
             else:
                 row[feat] = 0.0
 
@@ -279,13 +350,8 @@ def analyze_findings(
     # Extract model feature columns in exact required order
     feature_names = list(getattr(model, 'feature_names_in_', []))
     if not feature_names:
-        # Fallback if model was trained without feature_names_in_
-        feature_names = [
-            'severity_score', 'tool_source', 'owasp_category', 'endpoint_depth',
-            'has_payload', 'response_length', 'caido_request_verb', 'caido_param_count',
-            'caido_auth_headers_present', 'caido_content_type', 'caido_response_size_mean',
-            'caido_response_size_std', 'caido_status_codes_seen', 'caido_endpoint_depth'
-        ]
+        # Fallback sesuai desain: tujuh fitur heuristik.
+        feature_names = list(HEURISTIC_FEATURES)
 
     rows = [extract_finding_features(f, feature_names) for f in raw_findings]
     feature_df = pd.DataFrame(rows, columns=feature_names)

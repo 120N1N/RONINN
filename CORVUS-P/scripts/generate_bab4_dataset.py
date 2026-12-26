@@ -1,3 +1,11 @@
+"""Legacy synthetic generator for BAB IV (10-column Indonesian schema).
+
+Provenance warning (26 Dec 2026): running this script writes
+datasets/100_sampel_verifikasi_manual_bab4.csv and does NOT reproduce the
+legacy 100x9 artifact docs/100_sampel_verifikasi_manual_bab4.csv (different
+columns, 2-decimal scores, different tool/severity distributions).
+See docs/benchmark_provenance.md and scripts/generate_benchmark_v2.py.
+"""
 import random
 import os
 import pandas as pd

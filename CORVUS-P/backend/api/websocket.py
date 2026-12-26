@@ -71,24 +71,47 @@ def broadcast_scan_log_sync(scan_id: str, message: str):
     """
     Called synchronously from background tasks (e.g. Orchestrator)
     to broadcast live log lines to connected clients.
+    Uses local event loop when available, otherwise falls back to Redis pub/sub.
     """
     global _server_loop
+    delivered_locally = False
     if _server_loop and _server_loop.is_running():
         try:
             asyncio.run_coroutine_threadsafe(log_manager.broadcast(scan_id, message), _server_loop)
+            delivered_locally = True
         except Exception:
-            pass
+            delivered_locally = False
 
-    # Also broadcast via Redis if redis is running
+    if delivered_locally:
+        return
+
+    # Cross-process delivery (e.g. Celery worker -> API websocket via Redis)
     try:
         import redis
-        rc = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
+        rc = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True, socket_timeout=1, socket_connect_timeout=1)
         rc.publish(f"scan_logs:{scan_id}", message)
     except Exception:
         pass
 
+
+def _decode_ws_token(token: str | None):
+    if not token:
+        return None
+    try:
+        from jose import jwt
+        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.ALGORITHM])
+        return payload.get("sub")
+    except Exception:
+        return None
+
+
 @router.websocket("/ws/progress/{scan_id}")
-async def websocket_progress(websocket: WebSocket, scan_id: str):
+async def websocket_progress(websocket: WebSocket, scan_id: str, token: str = None):
+    if not token:
+        token = websocket.query_params.get("token")
+    if not _decode_ws_token(token):
+        await websocket.close(code=1008)
+        return
     await manager.connect(websocket)
     try:
         while True:
@@ -101,19 +124,28 @@ async def websocket_logs(websocket: WebSocket, scan_id: str, token: str = None):
     # Verifikasi token autentikasi (mencegah unauthenticated connection membaca log)
     if not token:
         token = websocket.query_params.get("token")
-        
-    authenticated = False
-    if token:
-        try:
-            from jose import jwt
-            payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.ALGORITHM])
-            if payload.get("sub"):
-                authenticated = True
-        except Exception:
-            authenticated = False
 
-    if not authenticated:
+    username = _decode_ws_token(token)
+    if not username:
         await websocket.close(code=1008)
+        return
+
+    # Verify scan ownership before streaming any logs
+    try:
+        from backend.db.database import SessionLocal
+        from backend.db import models
+        db = SessionLocal()
+        try:
+            user = db.query(models.User).filter(models.User.username == username).first()
+            scan = db.query(models.Scan).filter(models.Scan.id == scan_id).first()
+            if not user or not scan or scan.user_id != user.id:
+                await websocket.close(code=1008)
+                return
+            existing_logs = list(scan.logs or [])
+        finally:
+            db.close()
+    except Exception:
+        await websocket.close(code=1011)
         return
 
     global _server_loop
@@ -123,18 +155,13 @@ async def websocket_logs(websocket: WebSocket, scan_id: str, token: str = None):
     
     # Send existing logs from DB on connect
     try:
-        from backend.db.database import SessionLocal
-        from backend.db import models
-        db = SessionLocal()
-        scan = db.query(models.Scan).filter(models.Scan.id == scan_id).first()
-        if scan and scan.logs:
-            for log_line in scan.logs:
-                await websocket.send_text(log_line)
-        db.close()
+        for log_line in existing_logs:
+            await websocket.send_text(log_line)
     except Exception:
         pass
         
     # Also listen to Redis if available
+    redis_client = None
     redis_task = None
     if aioredis is not None:
         try:
@@ -167,3 +194,8 @@ async def websocket_logs(websocket: WebSocket, scan_id: str, token: str = None):
         log_manager.disconnect(scan_id, websocket)
         if redis_task:
             redis_task.cancel()
+        if redis_client is not None:
+            try:
+                await redis_client.aclose()
+            except Exception:
+                pass

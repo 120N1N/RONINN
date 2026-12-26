@@ -13,16 +13,35 @@ import re
 import redis
 from backend.config import settings
 
-# Semantic cache using Redis
+# Redis client (lazy). All calls are wrapped with safe_redis_* helpers.
 try:
     semantic_cache = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
 except Exception:
     semantic_cache = None
+
+
+def _cache_get(key: str):
+    if not semantic_cache:
+        return None
+    try:
+        return semantic_cache.get(key)
+    except Exception:
+        return None
+
+
+def _cache_setex(key: str, ttl: int, value: str):
+    if not semantic_cache:
+        return
+    try:
+        semantic_cache.setex(key, ttl, value)
+    except Exception:
+        pass
 from backend.db.database import get_db
 from backend.db import models
 from backend.core import auth
 from backend.utils.encryption import encrypt_api_key, decrypt_api_key
 from backend.core import llm_providers
+from backend.core.custom_api import call_llm_for_user
 from backend.utils import html_fetcher
 from backend.core.ai_brain import AIBrainLoader, AIBrainValidator
 from backend.core.ai_brain_advisor import AIBrainAdvisor
@@ -116,18 +135,45 @@ def mask_key(api_key: str, provider: str) -> str:
 
 # --- routes ---
 
-# Returning mock keys for frontend UI and multi-LLM load balancing.
 @router.get("/keys")
-def get_llm_keys(current_user: models.User = Depends(auth.get_current_user)):
-    return [
-        {"id": 1, "provider": "gemini", "name": "Google Gemini", "masked_key": "AI-****", "model": "gemini-3.5-flash-lite", "is_active": True},
-        {"id": 2, "provider": "river", "name": "River.ai (Qwen3.5-9B)", "masked_key": "rv-****", "model": os.getenv("RIVER_MODEL", "Qwen/Qwen3.5-9B"), "is_active": True},
-        {"id": 3, "provider": "openrouter", "name": "OpenRouter", "masked_key": "sk-or-****", "model": "gemini-2.0-flash", "is_active": True}
-    ]
+def get_llm_keys(db: Session = Depends(get_db), current_user: models.User = Depends(auth.get_current_user)):
+    """Real user-configured API endpoints (generic, not provider-locked)."""
+    from backend.utils.encryption import decrypt_api_key as _dec
+
+    configs = (
+        db.query(models.UserApiConfig)
+        .filter(models.UserApiConfig.user_id == current_user.id)
+        .order_by(models.UserApiConfig.id.asc())
+        .all()
+    )
+    out = []
+    for c in configs:
+        masked = ""
+        if c.api_key:
+            try:
+                plain = _dec(c.api_key)
+                masked = f"{plain[:3]}-...{plain[-4:]}" if len(plain) > 8 else "****"
+            except Exception:
+                masked = "****"
+        out.append({
+            "id": c.id,
+            "provider": "custom",
+            "name": c.name,
+            "masked_key": masked,
+            "model": c.model or "",
+            "is_active": bool(c.is_active),
+            "url": c.url,
+        })
+    return out
 
 @router.get("/status")
-def get_llm_status(current_user: models.User = Depends(auth.get_current_user)):
-    return {"has_keys": True, "providers": ["gemini", "river", "openrouter"]}
+def get_llm_status(db: Session = Depends(get_db), current_user: models.User = Depends(auth.get_current_user)):
+    count = (
+        db.query(models.UserApiConfig)
+        .filter(models.UserApiConfig.user_id == current_user.id, models.UserApiConfig.is_active == True)  # noqa: E712
+        .count()
+    )
+    return {"has_keys": count > 0, "providers": ["custom"] if count else [], "active_custom_apis": count}
 
 @router.post("/evaluate")
 def evaluate_llm_usefulness(
@@ -140,6 +186,7 @@ def evaluate_llm_usefulness(
 @router.post("/advise-tools")
 def advise_tools(
     request: ToolAdviseRequest,
+    db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.get_current_user)
 ):
     """
@@ -156,7 +203,7 @@ def advise_tools(
         {"role": "user", "content": f"Berikan rekomendasi tools untuk target: {request.target}"}
     ]
     
-    response = llm_providers.call_llm(messages)
+    response = call_llm_for_user(db, current_user.id, messages)
     
     try:
         content = response.get("result") or response.get("content", "")
@@ -174,6 +221,7 @@ def advise_tools(
 @router.post("/validate-with-caido")
 def validate_with_caido(
     request: ValidateWithCaidoRequest,
+    db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.get_current_user)
 ):
     """
@@ -183,11 +231,10 @@ def validate_with_caido(
     cache_key_data = json.dumps(request.finding, sort_keys=True) + json.dumps(request.caido_profile or {}, sort_keys=True)
     cache_key = hashlib.sha256(cache_key_data.encode()).hexdigest()
     
-    if semantic_cache:
-        cached_data = semantic_cache.get(cache_key)
-        if cached_data:
-            print(f"[SEMANTIC CACHE HIT] {cache_key}")
-            return {"status": "success", "data": json.loads(cached_data), "cached": True}
+    cached_data = _cache_get(cache_key)
+    if cached_data:
+        print(f"[SEMANTIC CACHE HIT] {cache_key}")
+        return {"status": "success", "data": json.loads(cached_data), "cached": True}
     
     validation_prompt = AIBrainValidator.build_validation_prompt(
         finding=request.finding,
@@ -199,21 +246,19 @@ def validate_with_caido(
         {"role": "user", "content": "Validasi temuan di atas sesuai SOP HunterFlowX. Berikan JSON."}
     ]
     
-    response = llm_providers.call_llm(messages)
+    response = call_llm_for_user(db, current_user.id, messages)
     
     try:
         content = response.get("result") or response.get("content", "")
         if "```json" in content:
             json_str = content.split("```json")[1].split("```")[0].strip()
             parsed = json.loads(json_str)
-            if semantic_cache:
-                semantic_cache.setex(cache_key, 3600, json.dumps(parsed))
+            _cache_setex(cache_key, 3600, json.dumps(parsed))
             return {"status": "success", "data": parsed, "cached": False}
         elif "{" in content:
             json_str = content[content.find("{"):content.rfind("}")+1]
             parsed = json.loads(json_str)
-            if semantic_cache:
-                semantic_cache.setex(cache_key, 3600, json.dumps(parsed))
+            _cache_setex(cache_key, 3600, json.dumps(parsed))
             return {"status": "success", "data": parsed, "cached": False}
     except:
         pass
@@ -410,16 +455,12 @@ def analyze_with_ai_brain(
             if not is_deep_validate_allowed(vuln.type):
                 raise HTTPException(status_code=400, detail="Deep Validate tidak tersedia (Risiko Destruktif).")
             
-            # SSRF Protection: Cegah resolve IP internal
+            # SSRF Protection: centralized validator (private/loopback/link-local/metadata)
+            from backend.utils.security import SecurityValidator
             try:
-                parsed_url = urlparse(vuln.endpoint)
-                ip = socket.gethostbyname(parsed_url.hostname)
-                if ip.startswith("10.") or ip.startswith("192.168.") or ip.startswith("127.") or ip.startswith("169.254."):
-                    raise HTTPException(status_code=400, detail="SSRF Protection: Private/Internal IPs are blocked.")
-            except Exception as e:
-                pass
-                if isinstance(e, HTTPException):
-                    raise e
+                SecurityValidator.validate_target(vuln.endpoint)
+            except ValueError as sec_err:
+                raise HTTPException(status_code=400, detail=f"SSRF Protection: {sec_err}")
             
             # Rate Limiting
             five_seconds_ago = datetime.utcnow().timestamp() - 5
@@ -595,7 +636,7 @@ def analyze_with_ai_brain(
         {"role": "user", "content": user_prompt}
     ]
     target_ai = "auto"
-    response = llm_providers.call_llm(messages, target_ai=target_ai)
+    response = call_llm_for_user(db, current_user.id, messages, target_ai=target_ai)
     
     if action_clean == "deep_validate":
         response["fetch_status"] = locals().get("fetch_status", "unknown")

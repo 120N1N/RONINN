@@ -43,7 +43,7 @@ class Executor:
                 stderr=subprocess.PIPE,
                 text=True,
                 cwd=cwd,
-                preexec_fn=os.setsid if os.name != 'nt' else None
+                start_new_session=(os.name != 'nt'),
             )
             
             stdout_lines = []
@@ -66,7 +66,6 @@ class Executor:
                         stderr_lines.append(line)
                 stream.close()
 
-            import threading
             t_out = threading.Thread(target=read_stream, args=(process.stdout, False))
             t_err = threading.Thread(target=read_stream, args=(process.stderr, True))
             t_out.daemon = True
@@ -74,39 +73,51 @@ class Executor:
             t_out.start()
             t_err.start()
             
-            # Polling to check DB for cancellation
-            if scan_id:
-                db = SessionLocal()
-                # we will poll every 2 seconds
-                poll_interval = 2
-                elapsed = 0
+            # Polling loop: timeout is ALWAYS enforced (with or without scan_id).
+            deadline = time.time() + max(1, timeout)
+            db = SessionLocal() if scan_id else None
+            try:
                 while process.poll() is None:
-                    if elapsed >= timeout:
+                    if time.time() >= deadline:
                         if os.name != 'nt':
-                            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+                            try:
+                                os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+                            except Exception:
+                                process.terminate()
                         else:
                             process.terminate()
+                        try:
+                            process.wait(timeout=5)
+                        except Exception:
+                            process.kill()
                         raise subprocess.TimeoutExpired(command, timeout)
-                        
-                    # Check DB status
-                    db.expire_all()
-                    scan = db.query(Scan).filter(Scan.id == scan_id).first()
-                    if scan and scan.status.upper() == "CANCELLED":
-                        logger.warning(f"Scan {scan_id} cancelled. Terminating subprocess.")
-                        if os.name != 'nt':
-                            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
-                        else:
-                            process.terminate()
-                        db.close()
-                        raise ToolError("Scan was cancelled by user.")
-                    
-                    time.sleep(poll_interval)
-                    elapsed += poll_interval
-                
-                db.close()
+
+                    if db is not None:
+                        try:
+                            db.expire_all()
+                            scan = db.query(Scan).filter(Scan.id == scan_id).first()
+                            if scan and scan.status.upper() == "CANCELLED":
+                                logger.warning(f"Scan {scan_id} cancelled. Terminating subprocess.")
+                                if os.name != 'nt':
+                                    try:
+                                        os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+                                    except Exception:
+                                        process.terminate()
+                                else:
+                                    process.terminate()
+                                raise ToolError("Scan was cancelled by user.")
+                        except ToolError:
+                            raise
+                        except Exception as db_err:
+                            logger.debug(f"Cancel poll skipped: {db_err}")
+
+                    time.sleep(min(0.5, max(0.05, deadline - time.time())))
+            finally:
+                if db is not None:
+                    db.close()
             
-            t_out.join()
-            t_err.join()
+            t_out.join(timeout=5)
+            t_err.join(timeout=5)
             
             stdout_content = "".join(stdout_lines)
             stderr_content = "".join(stderr_lines)

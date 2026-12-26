@@ -34,6 +34,7 @@ const Navbar = ({ user, onLogout }) => {
                     <div className="flex gap-2 lg:gap-3.5 xl:gap-6 items-center text-[11px] lg:text-xs xl:text-sm">
                         <Link to="/" className="nav-scalable-text font-black text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-500 transition-colors uppercase tracking-widest">Dashboard</Link>
                         <Link to="/reports" className="nav-scalable-text font-black text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-500 transition-colors uppercase tracking-widest">Reports</Link>
+                        <Link to="/api-keys" className="nav-scalable-text font-black text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-500 transition-colors uppercase tracking-widest">API</Link>
                         <button
                             type="button"
                             onClick={toggleTheme}
@@ -111,6 +112,9 @@ const Navbar = ({ user, onLogout }) => {
                     </Link>
                     <Link to="/reports" onClick={closeMobileMenu} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-black text-slate-200 hover:text-red-400 hover:bg-red-950/20 transition-all uppercase tracking-widest">
                         <FileText className="w-4 h-4 text-red-500" /> Audit Reports
+                    </Link>
+                    <Link to="/api-keys" onClick={closeMobileMenu} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs font-black text-slate-200 hover:text-red-400 hover:bg-red-950/20 transition-all uppercase tracking-widest">
+                        <Key className="w-4 h-4 text-red-500" /> API &amp; MCP
                     </Link>
 
                     <button

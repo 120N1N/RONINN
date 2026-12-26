@@ -9,17 +9,30 @@ logger = logging.getLogger("corvus.ml")
 
 class MLEngine:
     @staticmethod
-    def calculate_confidence_score(p_rf: float, s_tool: float, v_dom: int) -> float:
+    def calculate_confidence_score(p_rf: float, s_tool: float, v_dom: float) -> float:
         """
-        Phase 2: Real Confidence Score Engine
-        Berdasarkan Bab 4: Confidence Score = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * V_DOM)
-        
+        Confidence Score Engine:
+        CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * S_DOM)
+
         Args:
             p_rf (float): Probabilitas RF (0.0 - 1.0)
-            s_tool (float): Bobot konsensus Multi-tools (0.0 - 1.0)
-            v_dom (int): Validasi Playwright DOM (0 atau 1)
+            s_tool (float): Konsensus multi-tools ternormalisasi (0.0 - 1.0)
+            v_dom (float): Validasi DOM Playwright:
+                1.0 = terefleksi utuh/tereksekusi,
+                0.5 = terefleksi ter-escape (aman) atau kompensasi netral
+                      untuk kerentanan sisi server,
+                0.0 = tidak ada refleksi / gagal muat.
+
+        Seluruh komponen dibatasi ke rentang [0, 1] sebelum dijumlahkan
+        berbobot agar satu nilai anomali tidak menghasilkan CS di luar rentang.
         """
-        score = (0.50 * p_rf) + (0.30 * s_tool) + (0.20 * v_dom)
+        def _clamp(value: float) -> float:
+            try:
+                return max(0.0, min(1.0, float(value)))
+            except (TypeError, ValueError):
+                return 0.0
+
+        score = (0.50 * _clamp(p_rf)) + (0.30 * _clamp(s_tool)) + (0.20 * _clamp(v_dom))
         return round(score, 4)
 
     @staticmethod

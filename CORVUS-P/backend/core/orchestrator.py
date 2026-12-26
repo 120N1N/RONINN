@@ -18,6 +18,7 @@ from backend.core.owasp import map_to_owasp
 from backend.utils.executor import Executor
 from backend.core.VulnCore import VulnManager
 from backend.core.llm_providers import call_llm, is_llm_refusal
+from backend.core.custom_api import call_llm_for_user
 from backend.core.memory import MemoryController
 from backend.utils.parser import Parser
 from backend.core.ai_brain_advisor import AIBrainAdvisor
@@ -62,6 +63,7 @@ class Orchestrator:
     def run_scan(self, scan_id: str, target: str, mode: str):
         db = SessionLocal()
         scan = None
+        scan_started = time.perf_counter()
         try:
             scan = db.query(models.Scan).filter(models.Scan.id == scan_id).first()
             if not scan: return
@@ -128,7 +130,7 @@ class Orchestrator:
                 try:
                     adv_prompt = AIBrainAdvisor.build_advisor_prompt(target, mode)
                     messages = [{"role": "system", "content": adv_prompt}, {"role": "user", "content": f"Rekomendasikan tools untuk {target}"}]
-                    adv_resp = call_llm(messages)
+                    adv_resp = call_llm_for_user(db, scan.user_id, messages)
                     
                     if "result" in adv_resp:
                         content_str = adv_resp["result"]
@@ -292,16 +294,19 @@ class Orchestrator:
                 scan.progress = 60
                 db.commit()
             else:
-                emit_log("[*] Phase 3: EXTERNAL SECURITY TOOLS SCANNING (Nuclei / Dalfox)")
+                emit_log("[*] Phase 3: EXTERNAL SECURITY TOOLS SCANNING (Nuclei / Dalfox / Loxs / FFuf / SQLMap)")
+                from backend.utils.asset_helper import is_static_asset
                 missing_tools = []
-                for t in ["nuclei", "dalfox"]:
-                    if not shutil.which(t): missing_tools.append(t)
-                
-                scan.current_step = "VULNERABILITY SCANNING: GO TOOLS (NUCLEI & DALFOX)"
+                for t in ["nuclei", "dalfox", "loxs", "ffuf", "sqlmap"]:
+                    if not shutil.which(t):
+                        missing_tools.append(t)
+
+                scan.current_step = "VULNERABILITY SCANNING: MULTI-TOOL (NUCLEI, DALFOX, LOXS, FFUF, SQLMAP)"
                 scan.progress = 60
                 db.commit()
-                
+
                 try:
+                    # --- Nuclei: template & CVE matching ---
                     if "nuclei" not in missing_tools:
                         emit_log(f"    [nuclei] Running Nuclei security templates on {base_url}...")
                         nuclei_out = Executor.run(["nuclei", "-u", base_url, "-j", "-disable-update-check"], scan_id=scan_id, tool_name="nuclei")
@@ -324,10 +329,10 @@ class Orchestrator:
                             "summary": "Biner Go Nuclei tidak ada; dialihkan ke VulnCore",
                             "log_path": None
                         }
-                    
+
+                    # --- Dalfox: contextual XSS testing on parameterized endpoints ---
+                    param_candidates = [ep for ep in discovered if "?" in ep and not is_static_asset(ep)]
                     if "dalfox" not in missing_tools:
-                        from backend.utils.asset_helper import is_static_asset
-                        param_candidates = [ep for ep in discovered if "?" in ep and not is_static_asset(ep)]
                         if param_candidates:
                             dalfox_target = param_candidates[0]
                             emit_log(f"    [dalfox] Running Dalfox XSS scanner on parameterized endpoint: {dalfox_target}...")
@@ -367,7 +372,120 @@ class Orchestrator:
                             "summary": "Biner Go Dalfox tidak ada; dialihkan ke VulnCore A03",
                             "log_path": None
                         }
-                except Exception as tool_err: 
+
+                    # --- FFuf: directory and sensitive-file fuzzing ---
+                    if "ffuf" not in missing_tools:
+                        ffuf_wordlists = [
+                            os.path.join("wordlists", "common.txt"),
+                            "/usr/share/wordlists/dirb/common.txt",
+                            "/usr/share/seclists/Discovery/Web-Content/common.txt",
+                        ]
+                        ffuf_wordlist = next((p for p in ffuf_wordlists if os.path.exists(p)), None)
+                        if not ffuf_wordlist:
+                            emit_log("    [ffuf] Wordlist not found. Skipping FFuf phase.")
+                            scan.tool_outputs["Directory Fuzzing"] = {
+                                "status": "Dilewati",
+                                "summary": "Wordlist tidak ditemukan",
+                                "log_path": None
+                            }
+                        else:
+                            emit_log(f"    [ffuf] Running FFuf directory discovery on {base_url}...")
+                            ffuf_dir = os.path.join("tools_output", str(scan_id))
+                            os.makedirs(ffuf_dir, exist_ok=True)
+                            ffuf_json_path = os.path.join(ffuf_dir, "ffuf.json")
+                            ffuf_cmd = [
+                                "ffuf", "-u", f"{base_url.rstrip('/')}/FUZZ",
+                                "-w", ffuf_wordlist,
+                                "-mc", "200,204,301,302,307,401,403",
+                                "-s", "-of", "json", "-o", ffuf_json_path,
+                                "-timeout", "5"
+                            ]
+                            ffuf_out = Executor.run(ffuf_cmd, timeout=90, scan_id=scan_id, tool_name="ffuf")
+                            ffuf_findings = Parser.parse_ffuf_json(ffuf_json_path)
+                            if not ffuf_findings and ffuf_out:
+                                ffuf_findings = Parser.parse_ffuf_json(ffuf_out)
+                            if ffuf_findings:
+                                raw_findings.extend(ffuf_findings)
+                                sync_findings(raw_findings)
+                                emit_log(f"    [ffuf] [!] Found {len(ffuf_findings)} exposed paths!")
+                            else:
+                                emit_log("    [ffuf] No exposed paths found.")
+                            scan.tool_outputs["Directory Fuzzing"] = {
+                                "status": "Sukses (Go FFuf)",
+                                "summary": f"{len(ffuf_findings)} Jalur/Direktori Terungkap",
+                                "log_path": f"/api/scans/{scan_id}/tools/ffuf/log"
+                            }
+                    else:
+                        emit_log("    [ffuf] Go FFuf binary not present. Skipping directory fuzzing.")
+                        scan.tool_outputs["Directory Fuzzing"] = {
+                            "status": "Dilewati (Biner Tidak Ada)",
+                            "summary": "Biner FFuf tidak tersedia pada lingkungan ini",
+                            "log_path": None
+                        }
+
+                    # --- SQLMap: SQL injection verification ---
+                    if "sqlmap" not in missing_tools and param_candidates:
+                        sqlmap_target = param_candidates[0]
+                        emit_log(f"    [sqlmap] Verifying SQL injection on {sqlmap_target} (level 1, risk 1)...")
+                        sqlmap_dir = os.path.join("tools_output", str(scan_id), "sqlmap")
+                        sqlmap_cmd = [
+                            "sqlmap", "-u", sqlmap_target,
+                            "--batch", "--smart", "--level=1", "--risk=1",
+                            "--timeout=10", "--retries=0", "--flush-session",
+                            f"--output-dir={sqlmap_dir}"
+                        ]
+                        sqlmap_out = Executor.run(sqlmap_cmd, timeout=120, scan_id=scan_id, tool_name="sqlmap")
+                        sqlmap_findings = Parser.parse_sqlmap(sqlmap_out or "", endpoint=sqlmap_target)
+                        if sqlmap_findings:
+                            raw_findings.extend(sqlmap_findings)
+                            sync_findings(raw_findings)
+                            emit_log(f"    [sqlmap] [!] Confirmed {len(sqlmap_findings)} SQL injection finding(s).")
+                        else:
+                            emit_log("    [sqlmap] No confirmed SQL injection parameter.")
+                        scan.tool_outputs["SQL Injection Verification"] = {
+                            "status": "Sukses (SQLMap)",
+                            "summary": f"{len(sqlmap_findings)} SQL Injection Terkonfirmasi",
+                            "log_path": f"/api/scans/{scan_id}/tools/sqlmap/log"
+                        }
+                    elif "sqlmap" not in missing_tools:
+                        emit_log("    [sqlmap] No parameterized endpoint found. Skipping SQLMap phase.")
+                        scan.tool_outputs["SQL Injection Verification"] = {
+                            "status": "Dilewati",
+                            "summary": "Tidak ada endpoint berparameter untuk diuji",
+                            "log_path": None
+                        }
+                    else:
+                        emit_log("    [sqlmap] SQLMap binary not present. Skipping SQL injection verification.")
+                        scan.tool_outputs["SQL Injection Verification"] = {
+                            "status": "Dilewati (Biner Tidak Ada)",
+                            "summary": "Biner SQLMap tidak tersedia pada lingkungan ini",
+                            "log_path": None
+                        }
+
+                    # --- Loxs: parameter injection / open redirect / LFI ---
+                    if "loxs" not in missing_tools:
+                        emit_log(f"    [loxs] Running Loxs parameter checks on {base_url}...")
+                        loxs_out = Executor.run(["loxs", "-u", base_url], timeout=60, scan_id=scan_id, tool_name="loxs")
+                        loxs_findings = Parser.parse_loxs(loxs_out or "", base_url=base_url)
+                        if loxs_findings:
+                            raw_findings.extend(loxs_findings)
+                            sync_findings(raw_findings)
+                            emit_log(f"    [loxs] [!] Found {len(loxs_findings)} potential parameter findings!")
+                        else:
+                            emit_log("    [loxs] No parameter findings.")
+                        scan.tool_outputs["Parameter Injection Scanner"] = {
+                            "status": "Sukses (Loxs)",
+                            "summary": f"{len(loxs_findings)} Temuan Parameter Terdeteksi",
+                            "log_path": f"/api/scans/{scan_id}/tools/loxs/log"
+                        }
+                    else:
+                        emit_log("    [loxs] Loxs binary not present. Parameter checks delegated to VulnCore.")
+                        scan.tool_outputs["Parameter Injection Scanner"] = {
+                            "status": "Dialihkan (Python Native)",
+                            "summary": "Biner Loxs tidak ada; dialihkan ke VulnCore",
+                            "log_path": None
+                        }
+                except Exception as tool_err:
                     emit_log(f"    [!] Error running external tools: {tool_err}")
 
             # Phase 4: ASSET ANALYST - STATIC JAVASCRIPT SECRET & ENDPOINT EXTRACTION
@@ -534,18 +652,25 @@ class Orchestrator:
             }
 
             # Phase 6: AI VALIDATION & FALSE POSITIVE FILTERING (Confidence Score Engine)
-            # Implementasi sesuai Bab 4: CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * V_DOM)
+            # Implementasi sesuai desain: CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * S_DOM)
             emit_log("[*] Phase 6: AI-BRAIN CONFIDENCE SCORE ENGINE & FALSE POSITIVE FILTERING")
             scan.current_step = "AI VALIDATION: CONFIDENCE SCORE CALCULATION"
             db.commit()
 
-            # Phase 5.5: RANDOM FOREST & COMPOSITE CONFIDENCE SCORE ENGINE
-            print(f"[*] Phase 5.5: RANDOM FOREST CONFIDENCE SCORE ENGINE EVALUATION")
-            from backend.core.confidence import get_active_rf_model, extract_finding_features
+            print("[*] Phase 5.5: RANDOM FOREST CONFIDENCE SCORE ENGINE EVALUATION")
+            from backend.core.confidence import (
+                get_active_rf_model,
+                extract_finding_features,
+                extract_tool_tokens,
+                calculate_tool_consensus,
+                HEURISTIC_FEATURES,
+            )
             from backend.core.ml import MLEngine
             from backend.core.dom_validator import DOMValidator
             import pandas as pd
-            import numpy as np
+
+            # Ambang operasional yang dipakai pada evaluasi (τ = 0.70).
+            OPERATIONAL_THRESHOLD = 0.70
 
             rf_model, rf_model_meta = get_active_rf_model(db)
             if rf_model and raw_findings:
@@ -554,62 +679,85 @@ class Orchestrator:
                 try:
                     feature_names = list(getattr(rf_model, 'feature_names_in_', []))
                     if not feature_names:
-                        feature_names = [
-                            'severity_score', 'tool_source', 'owasp_category', 'endpoint_depth',
-                            'has_payload', 'response_length', 'caido_request_verb', 'caido_param_count',
-                            'caido_auth_headers_present', 'caido_content_type', 'caido_response_size_mean',
-                            'caido_response_size_std', 'caido_status_codes_seen', 'caido_endpoint_depth'
-                        ]
-                    
+                        feature_names = list(HEURISTIC_FEATURES)
+
+                    # Peta konsensus lintas scanner: hash temuan -> himpunan sumber unik.
+                    consensus_map = {}
+                    for f in raw_findings:
+                        f_hash = Normalizer.generate_finding_hash(f)
+                        bucket = consensus_map.setdefault(f_hash, set())
+                        bucket.update(extract_tool_tokens(f))
+                    for f in raw_findings:
+                        f_hash = Normalizer.generate_finding_hash(f)
+                        tokens = consensus_map.get(f_hash) or set(extract_tool_tokens(f))
+                        if not tokens:
+                            tokens = set(extract_tool_tokens(f))
+                        f["tools_detected"] = sorted(tokens)
+                        f["consensus_count"] = len(tokens)
+
                     rows = [extract_finding_features(f, feature_names) for f in raw_findings]
                     features_df = pd.DataFrame(rows, columns=feature_names)
-                    
+
                     # 1. P_RF (Probabilitas Random Forest)
                     probas = rf_model.predict_proba(features_df)
                     proba_class_1 = probas[:, 1] if probas.shape[1] > 1 else probas[:, 0]
-                    preds = rf_model.predict(features_df)
-                    
-                    # 2. S_tool, V_DOM, & Composite Confidence Score
+
+                    # 2. S_tool, S_DOM, & Composite Confidence Score
                     for i, finding in enumerate(raw_findings):
                         p_rf = float(proba_class_1[i])
-                        
-                        # S_tool: Konsensus multi-tools (0.2 - 1.0)
-                        src = str(finding.get("source", "")).strip()
-                        if "," in src:
-                            s_tool = min(1.0, len(src.split(",")) / 3.0)
-                        elif "/" in src:
-                            s_tool = 0.6
-                        else:
-                            s_tool = 0.4
-                            
-                        # V_DOM: Playwright DOM validation untuk XSS / reflected
-                        v_dom = 0
+
+                        # S_tool = jumlah perkakas unik yang melaporkan temuan / 5
+                        s_tool = calculate_tool_consensus(finding)
+
+                        # S_DOM: 1.0 unescaped/executable, 0.5 escaped/aman,
+                        # 0.0 tidak ada refleksi; 0.5 netral untuk sisi server.
                         vuln_text = (str(finding.get("type", "")) + " " + str(finding.get("name", ""))).lower()
-                        if "xss" in vuln_text or "reflected" in vuln_text:
+                        is_client_xss = ("xss" in vuln_text or "cross-site scripting" in vuln_text
+                                         or "reflected" in vuln_text)
+                        v_dom = 0.5
+                        if is_client_xss:
                             ep = finding.get("endpoint") or finding.get("location", "")
                             pay = finding.get("payload") or finding.get("evidence", "")
-                            if ep and pay and "http" in ep:
+                            if ep and pay and ("http://" in str(ep) or "https://" in str(ep)):
                                 try:
-                                    v_dom = int(DOMValidator.validate_xss(ep, str(pay)))
+                                    v_dom = float(DOMValidator.validate_xss(str(ep), str(pay)))
                                 except Exception:
-                                    v_dom = 0
-                                    
-                        # Composite Formula: CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * V_DOM)
+                                    v_dom = 0.0
+                            else:
+                                v_dom = 0.0
+
+                        # Composite Formula: CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * S_DOM)
                         cs = MLEngine.calculate_confidence_score(p_rf, s_tool, v_dom)
-                        pred_class = "Valid Finding" if (preds[i] == 1 or p_rf >= 0.5 or cs >= 0.5) else "False Positive"
-                        
+                        pred_class = "Valid Finding" if cs >= OPERATIONAL_THRESHOLD else "False Positive"
+                        if cs >= 0.80:
+                            conf_level = "HIGH"
+                        elif cs >= 0.50:
+                            conf_level = "MEDIUM"
+                        else:
+                            conf_level = "LOW"
+
                         finding["confidence_score"] = round(cs * 100.0, 1)
                         finding["p_rf"] = round(p_rf * 100.0, 1)
+                        finding["confidence_level"] = conf_level
                         finding["rf_validation"] = {
                             "model_name": model_name,
                             "p_rf": round(p_rf, 4),
                             "p_rf_pct": round(p_rf * 100.0, 1),
                             "s_tool": round(s_tool, 4),
-                            "v_dom": v_dom,
+                            "v_dom": round(float(v_dom), 2),
                             "confidence_score": round(cs, 4),
                             "confidence_pct": round(cs * 100.0, 1),
-                            "predicted_class": pred_class
+                            "confidence_level": conf_level,
+                            "predicted_class": pred_class,
+                            "threshold": OPERATIONAL_THRESHOLD,
+                            "formula": "0.50*P_RF + 0.30*S_tool + 0.20*S_DOM",
+                            "tools_detected": list(finding.get("tools_detected") or []),
                         }
+                        if is_client_xss:
+                            finding["dom_validation"] = {
+                                "score": round(float(v_dom), 2),
+                                "state": "unescaped" if v_dom >= 1.0 else ("escaped" if v_dom >= 0.5 else "none"),
+                            }
                     emit_log(f"    [cs-engine] Random Forest evaluated {len(raw_findings)} findings successfully.")
                 except Exception as ai_err:
                     emit_log(f"    [cs-engine] [!] Warning during RF evaluation: {str(ai_err)}")
@@ -717,7 +865,7 @@ class Orchestrator:
                         
                         val_prompt = AIBrainValidator.build_validation_prompt(f, caido_profile=real_caido_profile)
                         messages = [{"role": "system", "content": val_prompt}, {"role": "user", "content": "Validasi temuan di atas sesuai SOP HunterFlowX. Berikan JSON."}]
-                        val_resp = call_llm(messages, target_ai="auto")
+                        val_resp = call_llm_for_user(db, scan.user_id, messages, target_ai="auto")
                         
                         content_str = val_resp.get("result", "")
                         
@@ -742,7 +890,7 @@ class Orchestrator:
                             if val_json:
                                 f["ai_brain_validation"] = val_json
                                 rf_v = f.get("rf_validation") or {}
-                                rf_is_valid = rf_v.get("predicted_class") == "Valid Finding" or float(f.get("confidence_score") or 0.0) >= 50.0
+                                rf_is_valid = rf_v.get("predicted_class") == "Valid Finding" or float(f.get("confidence_score") or 0.0) >= OPERATIONAL_THRESHOLD * 100.0
                                 is_tp = val_json.get("is_valid", False) or rf_is_valid
                                 f["ai_brain_valid"] = is_tp
                                 val_json["is_valid"] = is_tp
@@ -776,7 +924,7 @@ class Orchestrator:
             tp_count = sum(1 for f in findings if (
                 (f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("is_valid") is True
                 or (f.get("rf_validation") or {}).get("predicted_class") == "Valid Finding"
-                or float(f.get("confidence_score") or 0.0) >= 50.0
+                or float(f.get("confidence_score") or 0.0) >= OPERATIONAL_THRESHOLD * 100.0
             ))
             fp_count = max(0, len(findings) - tp_count)
             avg_conf = (
@@ -802,7 +950,7 @@ class Orchestrator:
                         f"2. Vektor ancaman paling kritis yang butuh perhatian segera.\n"
                         f"3. Rekomendasi prioritas perbaikan."
                     )
-                    synth_resp = call_llm([
+                    synth_resp = call_llm_for_user(db, scan.user_id, [
                         {"role": "system", "content": "You are AI-BRAIN Lead Security Analyst for Corvus Scanner. Give a direct executive summary without think tags."},
                         {"role": "user", "content": synth_prompt}
                     ], target_ai="auto")
@@ -838,6 +986,7 @@ class Orchestrator:
             scan.current_step = "AUDIT COMPLETED"
             scan.progress = 100
             scan.finished_at = datetime.utcnow()
+            scan.duration_seconds = round(time.perf_counter() - scan_started, 3)
             db.commit()
 
             # Save parameters.json
@@ -850,6 +999,7 @@ class Orchestrator:
                 "timestamp": scan.finished_at.isoformat(),
                 "findings_count": len(findings),
                 "status": scan.status,
+                "duration_seconds": scan.duration_seconds,
                 "version": "2.1.0-Red"
             }
             with open(os.path.join(output_dir, "parameters.json"), "w") as f:
@@ -857,6 +1007,7 @@ class Orchestrator:
 
             emit_log("=== CORVUS SCAN ENGINE FINISHED ===")
             emit_log(f"[✓] Status: {scan.status} | Total Findings: {len(findings)} unique issues.")
+            emit_log(f"[✓] Measured Duration: {scan.duration_seconds}s")
             
         except Exception as e:
             err_msg = f"Orchestrator error: {str(e)}"
@@ -868,6 +1019,7 @@ class Orchestrator:
                     scan.logs = curr
                     scan.status = "FAILED"
                     scan.current_step = f"ERROR: {str(e)}"
+                    scan.duration_seconds = round(time.perf_counter() - scan_started, 3)
                     db.commit()
                 except Exception:
                     pass

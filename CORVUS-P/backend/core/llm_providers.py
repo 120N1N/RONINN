@@ -130,7 +130,8 @@ def call_gemini(messages: list, model: str = "gemini-3.5-flash-lite") -> dict:
             body["systemInstruction"] = system_instruction
             
         res = httpx.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}",
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            headers={"x-goog-api-key": api_key},
             json=body,
             timeout=45
         )

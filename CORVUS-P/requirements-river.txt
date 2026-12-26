@@ -1,0 +1,11 @@
+# Optional River.ai provider dependency.
+#
+# river-client (all published versions) declares numpy>=2.0.0, while
+# requirements.txt pins numpy==1.26.4 and scikit-learn==1.4.1.post1 (numpy<2).
+# Installing both in one environment is impossible; pip fails with
+# ResolutionImpossible. The provider code (backend/core/llm_providers.py)
+# imports river_client lazily and degrades gracefully when it is absent.
+#
+# Install only in an environment that uses numpy>=2 / compatible scikit-learn:
+#   pip install -r requirements-river.txt
+river-client

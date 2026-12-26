@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, DateTime, JSON, ForeignKey, Boolean
+from sqlalchemy import Column, String, Integer, DateTime, JSON, ForeignKey, Boolean, Float
 from sqlalchemy.orm import relationship
 from .database import Base
 from datetime import datetime
@@ -33,6 +33,7 @@ class Scan(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     last_scan_at = Column(DateTime, default=datetime.utcnow)
     finished_at = Column(DateTime, nullable=True)
+    duration_seconds = Column(Float, nullable=True)
     parent_scan_id = Column(String, ForeignKey("scans.id"), nullable=True)
     user_id = Column(String, ForeignKey("users.id"))
     owner = relationship("User", back_populates="scans")
@@ -81,6 +82,40 @@ class TrainedModel(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     owner = relationship("User")
     dataset = relationship("PreprocessedDataset")
+
+class UserApiConfig(Base):
+    """User-managed generic HTTP API endpoint (not tied to specific LLM providers)."""
+    __tablename__ = "user_api_configs"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    url = Column(String(1024), nullable=False)
+    api_key = Column(String, nullable=True)  # stored encrypted
+    auth_header = Column(String(120), default="Authorization")
+    auth_prefix = Column(String(40), default="Bearer ")
+    headers = Column(JSON, default=dict)
+    model = Column(String(200), nullable=True)
+    body_template = Column(JSON, nullable=True)
+    response_path = Column(String(255), nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    owner = relationship("User")
+
+
+class McpServerConfig(Base):
+    """User-managed MCP server (e.g. Burp Suite MCP Server extension)."""
+    __tablename__ = "mcp_server_configs"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    url = Column(String(1024), nullable=False)
+    headers = Column(JSON, default=dict)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    owner = relationship("User")
+
 
 class DeepValidateLog(Base):
     __tablename__ = "deep_validate_logs"

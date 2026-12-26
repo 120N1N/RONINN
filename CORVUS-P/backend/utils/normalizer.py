@@ -59,6 +59,10 @@ class Normalizer:
                 if not f.get("id"):
                     import uuid
                     f["id"] = f"COR-{uuid.uuid4().hex[:6].upper()}"
+                if not f.get("tools_detected"):
+                    f["tools_detected"] = Normalizer._source_tokens(f)
+                if "consensus_count" not in f:
+                    f["consensus_count"] = len(f.get("tools_detected") or [])
                 if not f.get("owasp_code") or not f.get("category"):
                     from backend.core.owasp import map_to_owasp
                     owasp_data = map_to_owasp(f["type"])
@@ -117,8 +121,40 @@ class Normalizer:
                         f["is_duplicate"] = False
                 
                 unique_findings[f_hash] = f
-        
+            else:
+                # Gabungkan metadata konsensus lintas scanner tanpa mengubah
+                # source utama yang ditampilkan pada tabel temuan.
+                existing = unique_findings[f_hash]
+                combined = existing.get("tools_detected") or []
+                if not isinstance(combined, list):
+                    combined = [str(combined)]
+                for token in Normalizer._source_tokens(f):
+                    if token not in combined:
+                        combined.append(token)
+                existing["tools_detected"] = combined
+                existing["consensus_count"] = len(combined)
+                for fill_key in ("payload", "evidence", "raw", "caido_response_size_mean"):
+                    if f.get(fill_key) and not existing.get(fill_key):
+                        existing[fill_key] = f[fill_key]
+
         if db:
             db.commit()
-            
+
         return list(unique_findings.values())
+
+    @staticmethod
+    def _source_tokens(finding: Dict[str, Any]) -> List[str]:
+        import re as _re
+        raw_parts = []
+        for key in ("tools_detected", "tools", "source"):
+            val = finding.get(key)
+            if isinstance(val, (list, tuple, set)):
+                raw_parts.extend(str(x) for x in val)
+            elif val:
+                raw_parts.extend(_re.split(r"[,;/|+]", str(val)))
+        tokens = []
+        for part in raw_parts:
+            token = part.strip().lower()
+            if token and token not in ("unknown", "none", "n/a", "null") and token not in tokens:
+                tokens.append(token)
+        return tokens
