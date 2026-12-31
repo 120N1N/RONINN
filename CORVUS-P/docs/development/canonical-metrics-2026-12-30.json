@@ -1,0 +1,295 @@
+{
+ "schema": "corvus-canonical-metrics-2026-12-30",
+ "generated_at": "2026-12-30",
+ "updated_at": "2026-12-31",
+ "status_overall": "NOT READY FOR SUBMISSION — AUTHOR ACTION REQUIRED",
+ "backend_tests": {
+  "passed": 120,
+  "failed": 0,
+  "warnings": 1,
+  "warning": "StarletteDeprecationWarning",
+  "log": "_corvus_pytest_2026-12-30_final.log",
+  "status": "VERIFIED"
+ },
+ "frontend_build": {
+  "status": "VERIFIED",
+  "note": "npm run build sukses; 1507 modules; hanya Browserslist warning"
+ },
+ "e2e_v7": {
+  "scan_id": "f4c63427-0bd9-492e-a0d2-102a1aab4d5b",
+  "mode": "core",
+  "transport": "CELERY",
+  "duration_seconds": 704.957,
+  "raw_findings": 47,
+  "final_findings": 44,
+  "logs": 135,
+  "tool_outputs_keys": 11,
+  "validation": {
+   "CONFIRMED": 0,
+   "LIKELY": 0,
+   "INCONCLUSIVE": 44,
+   "REJECTED": 0,
+   "total": 44
+  },
+  "operational_ai_brain_summary": {
+   "validated": 0,
+   "tp": 0,
+   "fp": 0,
+   "manual_review_required": 24,
+   "unvalidated": 19,
+   "validation_error": 1,
+   "validation_error_finding_id": "COR-20ECFC",
+   "avg_confidence": 0.3962,
+   "legacy_note": "Ringkasan legacy 44 total/24 validated/20 unvalidated tidak dipakai lagi."
+  },
+  "sources": {
+   "ffuf": 31,
+   "vulncore": 7,
+   "heuristic_core": 5,
+   "loxs": 1
+  },
+  "severities": {
+   "Informational": 27,
+   "Low": 9,
+   "Medium": 7,
+   "High": 1
+  },
+  "sql_injection_high": {
+   "finding_id": "COR-C6200D",
+   "status": "INCONCLUSIVE"
+  },
+  "out_of_scope": [
+   "COR-84FC60",
+   "COR-6B1448"
+  ],
+  "manual_ground_truth": "UNVERIFIED_NO_MANUAL_LABEL (44/44)",
+  "status": "VERIFIED untuk integrasi teknis; bukan ground truth"
+ },
+ "telemetry_quality_v7": {
+  "ACTUAL_TELEMETRY": 0,
+  "HEURISTIC_PROFILE": 14,
+  "PLACEHOLDER_DEFAULT": 30,
+  "note": "caido_* bukan telemetri HTTP aktual; nilai placeholder 1000/100/[200] bukan pengukuran"
+ },
+ "deduplication_v7": {
+  "is_duplicate_true": 43,
+  "is_duplicate_scope": "cross-scan history terhadap scan sebelumnya, bukan duplikasi dalam hasil final",
+  "unique_finding_hashes": 44,
+  "total_findings": 44
+ },
+ "rf": {
+  "role": "ADVISORY_ONLY",
+  "used_for_validation": false,
+  "ground_truth_for_http": false,
+  "model_file": "models/rf_ds5_est100.pkl",
+  "model_sha256": "A9C8DC0138E929C83CCFD21CA7161C861D0380FC23240A76C67B39C210E236D1",
+  "model_size_bytes": 6441161,
+  "dataset": "DiverseVul Dataset",
+  "dataset_rows": 330492,
+  "dataset_features": 14,
+  "split_train": 264393,
+  "split_test": 66099,
+  "validation_domain": "source-domain C/C++ source code, bukan temuan HTTP/DAST",
+  "accuracy": 0.58658981225132,
+  "precision": 0.07216344930381358,
+  "recall": 0.523884930060702,
+  "f1": 0.12685327198364008,
+  "fpr": 0.4095971754132563,
+  "confusion_matrix": {
+   "TN": 36788,
+   "FP": 25522,
+   "FN": 1804,
+   "TP": 1985
+  },
+  "majority_baseline_accuracy": 0.9427,
+  "constant_features": 13,
+  "dominant_feature": "owasp_category",
+  "train_encoding": "kode kategori CWE 1-626",
+  "inference_encoding": "hash bucket MD5 string kategori OWASP",
+  "live_v7_legacy": {
+   "predicted_class_false_positive": 44,
+   "composite_ceiling_single_tool": 0.66,
+   "threshold": 0.7,
+   "raw_argmax_class_1_valid": 35,
+   "note": "keduanya diagnostik legacy, bukan status validasi"
+  },
+  "withdrawn_claims": [
+   "DS-05 30.000 rekaman",
+   "akurasi 92,80%",
+   "reduksi false positive HTTP oleh RF"
+  ]
+ },
+ "benchmark_100": {
+  "status": "HISTORICAL_ILLUSTRATIVE",
+  "provenance": "tidak diketahui; bukan hasil lapangan",
+  "rows": 100,
+  "label_valid": 38,
+  "label_false_positive": 62,
+  "note": "Analisis ambang pada CSV bersifat ilustratif dan tidak dipakai sebagai metrik HTTP"
+ },
+ "http_validation_experiment": {
+  "status": "NOT_AVAILABLE",
+  "metrics": null,
+  "reason": "Belum ada dataset HTTP berlabel manusia yang independen",
+  "harness": "backend/core/http_validation_experiment.py",
+  "cli": "scripts/evaluate_http_validation_experiment.py",
+  "protocol": "experiments/http_validation/HUMAN_LABELING_PROTOCOL.md"
+ },
+ "human_ground_truth": {
+  "status": "NOT_AVAILABLE",
+  "worksheet": "docs/verifikasi_manual_temuan_live_v7_2026-12-26.csv",
+  "worksheet_sha256": "590DA86C3B4EEACB9EB7F938E1D5AAA8A6356BFB3EEC023B686E2FBE6B8C3A3D",
+  "labels_filled": 0,
+  "total": 44,
+  "note_2026_12_31": "17 label AUTHOR-PROVIDED dicatat terpisah di author_provided_labels_2026_12_31; worksheet historis dan status ground truth dua-reviewer tidak berubah."
+ },
+ "author_provided_labels_2026_12_31": {
+  "status": "PARTIAL_SINGLE_REVIEWER_LABELS - REVIEWER B / ADJUDICATION PENDING",
+  "source": "project owner message (AUTHOR-PROVIDED)",
+  "reviewer_identity": "AUTHOR-PROVIDED (name/credentials not stated)",
+  "review_date": "2026-12-31",
+  "scope": "17 non-Informational findings of 44; 27 Informational findings not labeled (do not affect TP/FP evaluation)",
+  "counts": {
+   "labeled": 17,
+   "TRUE_POSITIVE": 10,
+   "FALSE_POSITIVE": 7,
+   "unlabeled_informational": 27
+  },
+  "notes_recorded": {
+   "TP": 9,
+   "TP (Informational)": 1,
+   "BLOCKED": 1,
+   "OOS": 2,
+   "IC": 4
+  },
+  "second_reviewer": "PENDING_NOT_ASSIGNED",
+  "adjudication": "PENDING",
+  "raw_evidence_attached": false,
+  "record_csv": "docs/verifikasi_manual_temuan_live_v7_LABELED_2026-12-31.csv",
+  "record_csv_sha256": "90D0BE9E7B68ABE5F963F49FE6537587015E83A9CEC1BF9C9D5B7E21968FEA5B",
+  "summary_md": "docs/development/phase5-human-ground-truth-labels-2026-12-31.md",
+  "summary_md_sha256": "D7B826C74FC2AB8802420A88BFB1C7B72BD503E249ADB0F3B6D605589EBEF678",
+  "record_json": "docs/development/phase5-human-ground-truth-labels-2026-12-31.json",
+  "record_json_sha256": "F9D9BD93B1372BD93E5893D7431029F382F30DDCE35C88055E9572E6728A2744",
+  "register": "output/work_files/_phase5_labels_update_register_2026-12-31.json",
+  "does_not_change_engine_validation": true,
+  "note": "Label satu peninjau berbasis pernyataan pemilik proyek; tidak mengubah status validasi engine (44/44 INCONCLUSIVE), status ground truth dua-reviewer, atau dataset HTTP Phase 10 (NOT_AVAILABLE, metrics null)."
+ },
+ "q12_turnitin": {
+  "status": "NOT AVAILABLE",
+  "note": "INTENTIONALLY DEFERRED — AUTHOR ACTION REQUIRED; ambang resmi ICSINTEXA similarity <= 30%"
+ },
+ "q14_prior_publication": {
+  "status": "PARTIALLY VERIFIED — ORGANIZER CONFIRMATION PENDING",
+  "official_finding": "Situs resmi ICSINTEXA 2027 mensyaratkan paper original, unpublished, similarity <=30%; tidak ditemukan klausa khusus Tugas Akhir",
+  "email": "icsintexa@uniba-bpn.ac.id"
+ },
+ "venue_icsintexa_2027": {
+  "full_paper": "15 Januari 2027",
+  "acceptance": "15 Februari 2027",
+  "registration": "1 Maret 2027",
+  "camera_ready": "10 Maret 2027",
+  "conference": "14-15 April 2027",
+  "pdf_express_id": "73781X",
+  "edas": "N35125",
+  "max_pages": 6,
+  "similarity_limit": "<=30%"
+ },
+ "papers": {
+  "en_docx_sha256": "1C7AA6986E814A54F5710DD4D30D858ED7A070853FC2505A7A403E957B6BC86B",
+  "en_pdf_sha256": "84C355C6CF5E1B8FD781D958571A6F887333498CE611194D037D6FC6B91ED1EC",
+  "id_docx_sha256": "D2DBC4E53B0A2A2242D8E3F1C8371BF08FC7934A90690B5C628062002C4A17C3",
+  "id_pdf_sha256": "84425ED81F19C691B1B6FC51F66FFE08A05ED94613F16AC4B26FC87C97095244",
+  "pages": 6,
+  "references": 30,
+  "tables": 3,
+  "figures": 3,
+  "metadata_subject": "Conference manuscript (camera-ready candidate)",
+  "metadata_subject_id": "Terjemahan referensi paper konferensi (versi Indonesia)"
+ },
+ "immutable_artifacts": {
+  "findings_json_sha256": "A11AFD359BE2C11CD77AC9C4A3699E1A9815B430A0EBED47E8E12C4AAC27972F",
+  "scan_json_sha256": "5403FFB2A862F0AECA6055D2344ED9674E2E2AC99E4B4FEF918150850943856C",
+  "model_ds5_sha256": "A9C8DC0138E929C83CCFD21CA7161C861D0380FC23240A76C67B39C210E236D1",
+  "worksheet_sha256": "590DA86C3B4EEACB9EB7F938E1D5AAA8A6356BFB3EEC023B686E2FBE6B8C3A3D"
+ },
+ "thesis": {
+  "file_docx": "TA DARREL .docx",
+  "file_pdf": "TA DARREL .pdf",
+  "docx_size_bytes": 1180981,
+  "pdf_size_bytes": 1695415,
+  "docx_sha256": "821EE259D08C481CC198950DB11CCF525E1C483943E5E6FA7C052C3B7038F176",
+  "pdf_sha256": "E9B1D589EAAEA62D15D6C5552E0BFE87AF0C0304ADD4DFF0B0503A64CF0BA4B0",
+  "paragraphs": 676,
+  "tables": 34,
+  "inline_shapes": 16,
+  "pdf_pages": 107,
+  "empty_pages": 0,
+  "status": "VERIFIED - selaras canonical metrics; persetujuan pembimbing di luar lingkup"
+ },
+ "reports": {
+  "audit_docx_sha256": "223E6BD3ECB5BA9D5C7522A99F0ABE339A0A820A2877AF43739E52DE4DFE50D9",
+  "audit_pdf_sha256": "93F619AF7D5E24133F5F2EBE95FC361DA604006F886A8A7F1D033DD3947F912C",
+  "audit_pdf_pages": 6,
+  "validation_docx_sha256": "ABDD1B44B23C271ADBDCB4BCBBBDADAA583E2256F614AF3ABABC9864DD5E90CE",
+  "validation_pdf_sha256": "DD991819D25CD1C5C8321687906BF4612A26681F0F71198E8F9D40ACEE6741FB",
+  "validation_pdf_pages": 5,
+  "generator_audit": "build_audit_final_2026-12-30.py",
+  "generator_validation": "build_validation_final_2026-12-30.py"
+ },
+ "final_submission": {
+  "path": "D:\\jurnal\\conference\\output\\final_submission",
+  "package_phase": "Phase 5",
+  "folders": [
+   "01_Thesis",
+   "02_Conference_Paper",
+   "03_Audit_Report",
+   "04_Validation_Report",
+   "05_Research_Evidence",
+   "06_Submission_Documents",
+   "07_Project_Documentation",
+   "08_Quality_Assurance"
+  ],
+  "total_files": 63,
+  "readme_rows": 62,
+  "readme": "FINAL_SUBMISSION_README.md",
+  "status": "see FINAL_SUBMISSION_README.md"
+ },
+ "phase5_controlled_revision": {
+  "date": "2026-12-30",
+  "status": "CONTROLLED_REVISION_APPLIED",
+  "register": "output/work_files/_phase5_controlled_revision_register_2026-12-30.json",
+  "summary": "Unverified written-authorization claims corrected in papers EN/ID and thesis; venue name removed from paper metadata subject; thesis core title/keywords aligned; Audit Report Q9 row synced.",
+  "previous_hashes": {
+   "en_docx": "60ABE9D83C7D2AE792220E7F5E7868C890EAB9528D05B9C23A6875DA4E4B7020",
+   "en_pdf": "17CC441D3522F177F48AFC837B3AABC90DB45468466135E93FE0AEBD4829450A",
+   "id_docx": "9A6A308B8F152D8C1BA43F1A4648903E703402CB95476212B89910A53B9A0B39",
+   "id_pdf": "592B17080EA1C861464610ACD84585F9CAF6D83EEF702976AC440921B59A5042",
+   "thesis_docx": "769252444F12D73C69BE78818E4F500D8543397ABDE62A1040EE698255E73CB1",
+   "thesis_pdf": "9EB6958C8611C2A1FB48C7D2D1B4968B56C1872716A472921656A2F2FFF166B9",
+   "audit_docx": "48BD7FF97825E7517B23FA8A8DFABBB487DEB785EF93F36537286B3239EDC95E",
+   "audit_pdf": "5E1B1741269DD95084CECED79BA880C592F5A62387D7B404C3D972DEA8E8811B"
+  },
+  "new_hashes": {
+   "en_docx": "1C7AA6986E814A54F5710DD4D30D858ED7A070853FC2505A7A403E957B6BC86B",
+   "en_pdf": "84C355C6CF5E1B8FD781D958571A6F887333498CE611194D037D6FC6B91ED1EC",
+   "id_docx": "D2DBC4E53B0A2A2242D8E3F1C8371BF08FC7934A90690B5C628062002C4A17C3",
+   "id_pdf": "84425ED81F19C691B1B6FC51F66FFE08A05ED94613F16AC4B26FC87C97095244",
+   "thesis_docx": "821EE259D08C481CC198950DB11CCF525E1C483943E5E6FA7C052C3B7038F176",
+   "thesis_pdf": "E9B1D589EAAEA62D15D6C5552E0BFE87AF0C0304ADD4DFF0B0503A64CF0BA4B0",
+   "audit_docx": "223E6BD3ECB5BA9D5C7522A99F0ABE339A0A820A2877AF43739E52DE4DFE50D9",
+   "audit_pdf": "93F619AF7D5E24133F5F2EBE95FC361DA604006F886A8A7F1D033DD3947F912C"
+  },
+  "thesis_pdf_pages_before": 106,
+  "thesis_pdf_pages_after": 107,
+  "previous_hashes_note": "Diambil dari register revisi terkontrol (hash pra-revisi / backup); new_hashes adalah hash final pasca-revisi."
+ },
+ "phase5_http_dataset_schema": {
+  "schema_doc": "experiments/http_validation/PHASE5_DATASET_SCHEMA.md",
+  "template": "experiments/http_validation/TEMPLATE_phase5_human_labeled_http_findings.csv",
+  "inventory": "experiments/http_validation/phase5_dataset_inventory.json",
+  "validator": "scripts/validate_http_dataset_phase5.py",
+  "status": "NOT_AVAILABLE",
+  "metrics": null
+ }
+}

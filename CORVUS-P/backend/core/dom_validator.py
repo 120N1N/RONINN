@@ -1,6 +1,7 @@
 import html
 import logging
 import os
+import time
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
@@ -38,25 +39,36 @@ class DOMValidator:
         return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
 
     @staticmethod
-    def validate_xss(url: str, payload: str, timeout_ms: int = 5000) -> float:
+    def validate_xss_detail(url: str, payload: str, timeout_ms: int = 5000) -> dict:
         """
-        DOM Validation Engine (Playwright Chromium headless).
+        Jalankan DOM validation di Chromium Playwright dan kembalikan detail bukti.
 
         Returns:
-            1.0 jika payload terefleksi utuh tanpa escape (atau memicu dialog/eksekusi),
-            0.5 jika payload hanya muncul dalam bentuk ter-escape/ter-encode
-                (refleksi aman pada konteks teks/atribut),
-            0.0 jika tidak ada refleksi atau halaman gagal dimuat.
+            dict dengan score (0.0/0.5/1.0), state, engine, browser_version,
+            duration_ms, dan error. Detail ini dipakai sebagai bukti bahwa
+            Playwright benar-benar dieksekusi di dalam pipeline scan.
         """
+        started = time.monotonic()
+        result = {
+            "score": 0.0,
+            "state": "none",
+            "engine": "playwright-chromium",
+            "browser_version": None,
+            "duration_ms": 0,
+            "error": None,
+        }
         if not payload or not url:
-            return 0.0
+            result["error"] = "empty url or payload"
+            result["duration_ms"] = int((time.monotonic() - started) * 1000)
+            return result
 
         payload_str = str(payload)
         executed = {"dialog": False}
-
+        browser = None
         try:
             with sync_playwright() as p:
                 browser = _launch_chromium(p)
+                result["browser_version"] = getattr(browser, "version", None)
                 context = browser.new_context(ignore_https_errors=True)
                 page = context.new_page()
                 page.set_default_timeout(timeout_ms)
@@ -83,29 +95,50 @@ class DOMValidator:
                     logger.warning(f"DOMValidator load error for {url}: {e}")
 
                 content = page.content()
-                try:
-                    browser.close()
-                except Exception:
-                    pass
 
                 if executed["dialog"]:
-                    return 1.0
-
-                # Refleksi utuh (tidak di-escape) pada dokumen hasil render.
-                if payload_str in content:
-                    return 1.0
-
-                # Refleksi ter-escape: bandingkan beberapa bentuk encoding umum.
-                escaped_candidates = {
-                    html.escape(payload_str, quote=True),
-                    html.escape(payload_str, quote=False),
-                    payload_str.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"),
-                    payload_str.replace("<", "&lt;").replace(">", "&gt;"),
-                }
-                if any(candidate and candidate != payload_str and candidate in content
-                       for candidate in escaped_candidates):
-                    return 0.5
-                return 0.0
+                    result["score"] = 1.0
+                    result["state"] = "executed"
+                elif payload_str in content:
+                    # Refleksi utuh (tidak di-escape) pada dokumen hasil render.
+                    result["score"] = 1.0
+                    result["state"] = "unescaped"
+                else:
+                    # Refleksi ter-escape: bandingkan beberapa bentuk encoding umum.
+                    escaped_candidates = {
+                        html.escape(payload_str, quote=True),
+                        html.escape(payload_str, quote=False),
+                        payload_str.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"),
+                        payload_str.replace("<", "&lt;").replace(">", "&gt;"),
+                    }
+                    if any(candidate and candidate != payload_str and candidate in content
+                           for candidate in escaped_candidates):
+                        result["score"] = 0.5
+                        result["state"] = "escaped"
+                    else:
+                        result["score"] = 0.0
+                        result["state"] = "none"
         except Exception as e:
+            result["error"] = str(e)
             logger.error(f"Playwright DOM Validator execution failed: {e}")
-            return 0.0
+        finally:
+            try:
+                if browser is not None:
+                    browser.close()
+            except Exception:
+                pass
+            result["duration_ms"] = int((time.monotonic() - started) * 1000)
+        return result
+
+    @staticmethod
+    def validate_xss(url: str, payload: str, timeout_ms: int = 5000) -> float:
+        """
+        DOM Validation Engine (Playwright Chromium headless).
+
+        Returns:
+            1.0 jika payload terefleksi utuh tanpa escape (atau memicu dialog/eksekusi),
+            0.5 jika payload hanya muncul dalam bentuk ter-escape/ter-encode
+                (refleksi aman pada konteks teks/atribut),
+            0.0 jika tidak ada refleksi atau halaman gagal dimuat.
+        """
+        return float(DOMValidator.validate_xss_detail(url, payload, timeout_ms=timeout_ms)["score"])

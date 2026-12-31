@@ -3,6 +3,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
+from backend.core.ai_verdict import classify_llm_verdict, count_verdicts
 
 SEV_COLORS = {
     "CRITICAL": colors.HexColor("#DC2626"),
@@ -143,15 +144,15 @@ def create_pdf_report(scan):
     # AI-BRAIN Security Analyst Evaluation Section
     ai_sum = getattr(scan, "ai_summary", None) or (scan.tool_outputs or {}).get("ai_brain_summary")
     if not ai_sum:
+        from backend.core.ai_verdict import count_validation_states
         validated_findings = [f for f in findings if f.get("ai_brain_validation") or f.get("ai_validation")]
         val_count = len(validated_findings)
-        tp_count = sum(1 for f in findings if (
-            (f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("is_valid") is True
-            or f.get("ai_brain_valid") is True
-            or (f.get("rf_validation") or {}).get("predicted_class") == "Valid Finding"
-            or float(f.get("confidence_score") or 0.0) >= 50.0
-        ))
-        fp_count = max(0, len(findings) - tp_count)
+        counts = count_verdicts(findings, threshold=70.0)
+        states = count_validation_states(findings)
+        tp_count = counts["tp"]
+        fp_count = counts["fp"]
+        manual_count = counts["manual"]
+        unvalidated_count = counts["unvalidated"]
         avg_conf = (
             sum((f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("confidence_score", 0.85) for f in validated_findings) / val_count
         ) if val_count > 0 else 0.0
@@ -159,11 +160,25 @@ def create_pdf_report(scan):
             "title": "AI-BRAIN SECURITY ANALYST",
             "subtitle": "Autonomous verification & False Positive elimination engine",
             "total_findings": len(findings),
-            "validated_count": val_count,
+            # Manual Review is NOT counted as validated (Phase 2 correction).
+            "validated_count": states["validated_total"],
+            "validated_confirmed": states["validated_confirmed"],
+            "validated_rejected": states["validated_rejected"],
+            "manual_review_required": states["manual_review_required"],
+            "unvalidated": states["unvalidated"],
+            "validation_error": states["validation_error"],
+            "validated_total": states["validated_total"],
             "tp_count": tp_count,
             "fp_count": fp_count,
+            "manual_review_count": manual_count,
+            "unvalidated_count": unvalidated_count,
+            "validation_error_count": states["validation_error"],
             "avg_confidence": round(avg_conf, 4),
-            "executive_summary": f"Audit riwayat mencakup {len(findings)} temuan dengan {tp_count} True Positive dan {fp_count} False Positive terverifikasi AI-BRAIN." if len(findings) > 0 else "Audit selesai. Tidak ada kerentanan terdeteksi pada target."
+            "ground_truth_note": (
+                "Scanner findings, AI-assisted triage, RF predictions, and Manual Review "
+                "queue entries are not independently verified ground truth."
+            ),
+            "executive_summary": f"Audit riwayat mencakup {len(findings)} temuan dengan {tp_count} True Positive, {fp_count} False Positive, {manual_count} Manual Review, {states['validated_confirmed']} validated_confirmed, {states['validated_rejected']} validated_rejected, {states['unvalidated']} unvalidated, dan {states['validation_error']} validation_error. Status ini bukan ground truth manual." if len(findings) > 0 else "Audit selesai. Tidak ada kerentanan terdeteksi pada target."
         }
 
     story.append(Paragraph("<b>2. AI-BRAIN Security Analyst Evaluation</b>", section_title))
@@ -175,10 +190,12 @@ def create_pdf_report(scan):
             Paragraph(f"<font color='#0F172A'><b>Total Issues</b></font><br/><font size=14><b>{ai_sum.get('total_findings', len(findings))}</b></font>", body_style),
             Paragraph(f"<font color='#059669'><b>True Positive (Verified)</b></font><br/><font size=14><b>{ai_sum.get('tp_count', 0)}</b></font>", body_style),
             Paragraph(f"<font color='#DC2626'><b>False Positive (Filtered)</b></font><br/><font size=14><b>{ai_sum.get('fp_count', 0)}</b></font>", body_style),
+            Paragraph(f"<font color='#D97706'><b>Manual Review</b></font><br/><font size=14><b>{ai_sum.get('manual_review_count', 0)}</b></font>", body_style),
+            Paragraph(f"<font color='#475569'><b>Unvalidated</b></font><br/><font size=14><b>{ai_sum.get('unvalidated_count', 0)}</b></font>", body_style),
             Paragraph(f"<font color='#7C3AED'><b>Avg AI Confidence</b></font><br/><font size=14><b>{int(float(ai_sum.get('avg_confidence', 0.85)) * 100)}%</b></font>", body_style),
         ]
     ]
-    ai_metrics_table = Table(ai_metrics_data, colWidths=[135, 135, 135, 135])
+    ai_metrics_table = Table(ai_metrics_data, colWidths=[90, 90, 90, 90, 90, 90])
     ai_metrics_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
         ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
@@ -261,9 +278,14 @@ def create_pdf_report(scan):
             # AI-Brain Validation Verdict in detail box
             val = f.get("ai_brain_validation") or f.get("ai_validation")
             if val:
-                is_tp = val.get("is_valid", False)
-                v_text = "TRUE POSITIVE (Confirmed Threat)" if is_tp else "FALSE POSITIVE (Suppressed Noise)"
-                v_color = "#059669" if is_tp else "#DC2626"
+                is_tp = bool(f.get("ai_brain_valid") is True or val.get("is_valid") is True)
+                verdict_label, _ = classify_llm_verdict(val, is_tp=is_tp, threshold=0.70)
+                if verdict_label == "True Positive":
+                    v_text, v_color = "TRUE POSITIVE (Confirmed Threat)", "#059669"
+                elif verdict_label == "Manual Review":
+                    v_text, v_color = "MANUAL REVIEW REQUIRED (Not Confirmed / Not Dismissed)", "#D97706"
+                else:
+                    v_text, v_color = "FALSE POSITIVE (Suppressed Noise)", "#DC2626"
                 conf_pct = int((val.get("confidence_score") or 0.85) * 100)
                 reason = val.get("reasoning") or f.get("ai_brain_reasoning") or "Evaluated by AI-Brain consensus model."
                 detail_box.append([

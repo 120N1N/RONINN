@@ -1,0 +1,120 @@
+{
+  "schema": "corvus-automated-ground-truth-environment/1.0",
+  "generated_at": "2026-12-31T02:40:31.898700+00:00",
+  "harness_version": "automated-ground-truth-harness/1.0.0",
+  "docker": {
+    "available": false,
+    "docker_binary": null,
+    "compose": "NOT_AVAILABLE",
+    "reason": "docker executable not found on PATH"
+  },
+  "scanners": {
+    "status": "NOT_AVAILABLE",
+    "available_count": 0,
+    "required_count": 6,
+    "tools": {
+      "nuclei": {
+        "available": false,
+        "path": null,
+        "version": null
+      },
+      "dalfox": {
+        "available": false,
+        "path": null,
+        "version": null
+      },
+      "loxs": {
+        "available": false,
+        "path": null,
+        "version": null
+      },
+      "ffuf": {
+        "available": false,
+        "path": null,
+        "version": null
+      },
+      "sqlmap": {
+        "available": false,
+        "path": null,
+        "version": null
+      },
+      "katana": {
+        "available": false,
+        "path": null,
+        "version": null
+      }
+    }
+  },
+  "python": {
+    "python_version": "3.12.7",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "modules": {
+      "yaml": {
+        "available": true,
+        "version": "6.0.3"
+      },
+      "requests": {
+        "available": true,
+        "version": "2.34.2"
+      },
+      "bs4": {
+        "available": true,
+        "version": "4.15.0"
+      },
+      "sklearn": {
+        "available": true,
+        "version": "1.8.0"
+      },
+      "playwright": {
+        "available": true,
+        "version": null
+      }
+    },
+    "playwright_browser": {
+      "chromium_executable": "C:\\Users\\sainul\\AppData\\Local\\ms-playwright\\chromium-1255\\chrome-win64\\chrome.exe"
+    }
+  },
+  "targets": {
+    "apps": {
+      "juice-shop": {
+        "url": "http://127.0.0.1:3000",
+        "allowlisted": true,
+        "safe": true
+      },
+      "dvwa": {
+        "url": "http://127.0.0.1:8081",
+        "allowlisted": true,
+        "safe": true
+      }
+    },
+    "allowed_origins": [
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:8081"
+    ]
+  },
+  "lab": {
+    "compose_file": "D:\\folsrc\\RONINN\\CORVUS-P\\experiments\\automated_ground_truth\\lab\\docker-compose.yml",
+    "compose_file_present": true,
+    "env_example_present": true,
+    "env_file_present": false,
+    "scenario_control_present": true,
+    "services": [
+      "juice-shop",
+      "dvwa",
+      "dvwa-db"
+    ],
+    "image_references": {
+      "juice-shop": "bkimminich/juice-shop:v20.5.0",
+      "dvwa": "corvus-local/dvwa:v1.9-3cd38c4",
+      "dvwa-db": "mariadb:10.11.20",
+      "redis": "redis:7.2.17-alpine"
+    }
+  },
+  "blockers": [
+    "DOCKER_COMPOSE_NOT_AVAILABLE",
+    "SCANNER_BINARIES_NOT_AVAILABLE"
+  ],
+  "status": "BLOCKED",
+  "secrets_recorded": false,
+  "note": "Only availability flags and public version strings are recorded; no environment values or secrets are stored."
+}

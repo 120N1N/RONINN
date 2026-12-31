@@ -1,0 +1,7 @@
+{
+  "schema": "corvus-automated-ground-truth-dataset-oracle/1.0",
+  "dataset_version": "1.0.0",
+  "duplicate_rows_collapsed": 0,
+  "excluded_conflicts": [],
+  "results": []
+}

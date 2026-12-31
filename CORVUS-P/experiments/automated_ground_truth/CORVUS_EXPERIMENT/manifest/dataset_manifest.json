@@ -1,0 +1,88 @@
+{
+  "schema": "corvus-automated-ground-truth-dataset-manifest/1.0",
+  "generated_at": "2026-12-31T02:40:44.631890+00:00",
+  "harness_version": "automated-ground-truth-harness/1.0.0",
+  "dataset_version": "1.0.0",
+  "dataset_directory": "dataset/1.0.0",
+  "status": "EMPTY",
+  "row_count": 100,
+  "scenario_count": 100,
+  "oracle_result_count": 0,
+  "oracle_available_row_count": 0,
+  "oracle_not_available_row_count": 100,
+  "baseline_run_count": 0,
+  "corvus_run_count": 0,
+  "review_decision_count": 0,
+  "duplicate_rows_collapsed": 0,
+  "experiment_run_id": "RUN-20261231T024024Z-76f36ec6",
+  "catalog_sha256": "47cadcac371704630d2b0bf1578eaee1fbf3139a242b3f6116cb70b0df056ae1",
+  "evidence_manifest": {
+    "path": null,
+    "sha256": null
+  },
+  "environment_manifest": {
+    "path": "manifest/environment_manifest.json",
+    "sha256": "7df775786bdacf0d5ab4cd87e9e519e1ac34ca4b30cfe3d31ede62f17fd740b4"
+  },
+  "files": [
+    {
+      "path": "dataset/1.0.0/scenarios.json",
+      "sha256": "ec19d6561a7af76e0d240083abb577915ccde77484108aca6e012a6afd96b640",
+      "size_bytes": 147208
+    },
+    {
+      "path": "dataset/1.0.0/scenarios.jsonl",
+      "sha256": "3d2b3aeed42432d75bad644352801adcada61c6b9857f8ceb07d85aec332128b",
+      "size_bytes": 123454
+    },
+    {
+      "path": "dataset/1.0.0/oracle_results.json",
+      "sha256": "3bcc236c8c8b7547b47fe8931feed2f8ade386643e9850a5da281a0fd93f0c0c",
+      "size_bytes": 175
+    },
+    {
+      "path": "dataset/1.0.0/ground_truth.jsonl",
+      "sha256": "19dd15fa4ef15720d8dc37d96b2df236ef78278430b95ef945f890607d4da611",
+      "size_bytes": 109225
+    },
+    {
+      "path": "dataset/1.0.0/scanner_results_baseline.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "dataset/1.0.0/scanner_results_corvus.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "dataset/1.0.0/reviews.jsonl",
+      "sha256": "e661bfaa20ff893b8d81880391b9c48d84108bd3aaed14f4b7071225635aef0c",
+      "size_bytes": 45000
+    },
+    {
+      "path": "dataset/1.0.0/dataset.csv",
+      "sha256": "73a7fcd25ecaa68f92dffcc8752f80748da6e6f0d24a7455a66d60e4f5dc1380",
+      "size_bytes": 15253
+    },
+    {
+      "path": "dataset/1.0.0/dataset.jsonl",
+      "sha256": "19dd15fa4ef15720d8dc37d96b2df236ef78278430b95ef945f890607d4da611",
+      "size_bytes": 109225
+    },
+    {
+      "path": "dataset/1.0.0/dataset.json",
+      "sha256": "fb1f1393f42dd5c48b27b06b63fb68dc0edf5b4e3cb9d9cf876316e796a76226",
+      "size_bytes": 132105
+    }
+  ],
+  "separate_from_historical": {
+    "historical_v7_included": false,
+    "phase10_http_experiment_included": false,
+    "note": "Historical 44 findings and Phase 10 HTTP validation artifacts are never merged into this dataset."
+  },
+  "format_notes": {
+    "csv_null_encoding": "empty cell; use JSON/JSONL for exact null vs empty-string distinction",
+    "jsonl_encoding": "one scenario row per line; list fields are JSON strings for CSV parity"
+  }
+}

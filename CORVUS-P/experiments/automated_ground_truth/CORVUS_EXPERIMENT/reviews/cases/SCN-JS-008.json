@@ -1,0 +1,26 @@
+{
+  "schema": "corvus-automated-ground-truth-blinded-case/1.0",
+  "scenario_id": "SCN-JS-008",
+  "application": "juice-shop",
+  "vulnerability_category": "Cross-Site Scripting",
+  "target_endpoint": "/rest/products/1/reviews",
+  "http_method": "GET",
+  "parameter": "q",
+  "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+  "expected_state": "NOT_VULNERABLE",
+  "expected_design": "NEGATIVE",
+  "oracle_type": "xss_reflection",
+  "required_evidence": [
+    "http_request",
+    "http_response_headers",
+    "http_response_body"
+  ],
+  "evidence": [],
+  "blinding": {
+    "oracle_label_hidden": true,
+    "scanner_results_hidden": true,
+    "corvus_results_hidden": true,
+    "random_forest_hidden": true
+  },
+  "oracle_result_present_for_audit": false
+}

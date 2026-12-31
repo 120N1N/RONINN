@@ -1,0 +1,16 @@
+admin
+login
+login.php
+setup.php
+robots.txt
+.htaccess
+.git/HEAD
+config/config.inc.php
+backup
+backup.sql
+server-status
+phpinfo.php
+api
+api/v1
+swagger
+docs

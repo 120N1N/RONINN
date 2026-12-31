@@ -1,0 +1,196 @@
+{
+ "schema": "phase5-human-ground-truth-labels/1.0",
+ "date": "2026-12-31",
+ "source": "project owner message (AUTHOR-PROVIDED)",
+ "reviewer_identity": "AUTHOR-PROVIDED (name/credentials not stated)",
+ "review_timestamp": "2026-12-31",
+ "severity_scope": "non-Informational findings (17 of 44); 27 Informational left unlabeled",
+ "informational_rule": "Informational findings are not labeled TP/FP because they do not affect TP/FP evaluation",
+ "second_reviewer": "PENDING_NOT_ASSIGNED",
+ "adjudication": "PENDING",
+ "record_file": "verifikasi_manual_temuan_live_v7_LABELED_2026-12-31.csv",
+ "record_sha256": "90D0BE9E7B68ABE5F963F49FE6537587015E83A9CEC1BF9C9D5B7E21968FEA5B",
+ "source_template": "verifikasi_manual_temuan_live_v7_TEMPLATE_2026-12-30.csv",
+ "source_template_sha256": "45346D646EA3DD3768B36D4B001C7275331FB4B6ED2C53D289C710CF7EE07387",
+ "historical_worksheet": "verifikasi_manual_temuan_live_v7_2026-12-26.csv",
+ "historical_worksheet_sha256": "590DA86C3B4EEACB9EB7F938E1D5AAA8A6356BFB3EEC023B686E2FBE6B8C3A3D",
+ "historical_worksheet_modified": false,
+ "counts": {
+  "labeled": 17,
+  "TRUE_POSITIVE": 10,
+  "FALSE_POSITIVE": 7,
+  "unlabeled_informational": 27
+ },
+ "labels": [
+  {
+   "finding_id": "COR-20ECFC",
+   "severity": "Low",
+   "scanner": "ffuf",
+   "vulnerability_type": "directory_discovery",
+   "endpoint": "https://suarapipa.com/.well-known/acme-challenge",
+   "parameter": "https://suarapipa.com/.well-known/acme-challenge",
+   "reviewer_decision": "FALSE_POSITIVE",
+   "reviewer_notes": "IC"
+  },
+  {
+   "finding_id": "COR-AA4795",
+   "severity": "Low",
+   "scanner": "ffuf",
+   "vulnerability_type": "directory_discovery",
+   "endpoint": "https://suarapipa.com/pma",
+   "parameter": "https://suarapipa.com/pma",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-DB4E4B",
+   "severity": "Low",
+   "scanner": "ffuf",
+   "vulnerability_type": "directory_discovery",
+   "endpoint": "https://suarapipa.com/radmind-1",
+   "parameter": "https://suarapipa.com/radmind-1",
+   "reviewer_decision": "FALSE_POSITIVE",
+   "reviewer_notes": "IC"
+  },
+  {
+   "finding_id": "COR-08B561",
+   "severity": "Medium",
+   "scanner": "ffuf",
+   "vulnerability_type": "directory_discovery",
+   "endpoint": "https://suarapipa.com/server-info",
+   "parameter": "https://suarapipa.com/server-info",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-E03F49",
+   "severity": "Medium",
+   "scanner": "ffuf",
+   "vulnerability_type": "directory_discovery",
+   "endpoint": "https://suarapipa.com/server-status",
+   "parameter": "https://suarapipa.com/server-status",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-0384AD",
+   "severity": "Low",
+   "scanner": "ffuf",
+   "vulnerability_type": "directory_discovery",
+   "endpoint": "https://suarapipa.com/sms",
+   "parameter": "https://suarapipa.com/sms",
+   "reviewer_decision": "FALSE_POSITIVE",
+   "reviewer_notes": "IC"
+  },
+  {
+   "finding_id": "COR-7DAF1B",
+   "severity": "Low",
+   "scanner": "ffuf",
+   "vulnerability_type": "directory_discovery",
+   "endpoint": "https://suarapipa.com/webmail",
+   "parameter": "https://suarapipa.com/webmail",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-C6200D",
+   "severity": "High",
+   "scanner": "loxs",
+   "vulnerability_type": "sql_injection",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "FALSE_POSITIVE",
+   "reviewer_notes": "BLOCKED"
+  },
+  {
+   "finding_id": "COR-33CF72",
+   "severity": "Medium",
+   "scanner": "heuristic-core",
+   "vulnerability_type": "clickjacking",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-C8BA65",
+   "severity": "Low",
+   "scanner": "heuristic-core",
+   "vulnerability_type": "cookie_security",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-D75479",
+   "severity": "Medium",
+   "scanner": "VulnCore",
+   "vulnerability_type": "missing_hsts_header",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-0274C1",
+   "severity": "Medium",
+   "scanner": "VulnCore",
+   "vulnerability_type": "cookie_missing_secure",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-84FC60",
+   "severity": "Medium",
+   "scanner": "VulnCore",
+   "vulnerability_type": "reflected_xss_potential",
+   "endpoint": "https://fonts.googleapis.com/css?family=Titillium+Webcrvcanary6033f7",
+   "parameter": "https://fonts.googleapis.com/css?family=Titillium+Webcrvcanary6033f7",
+   "reviewer_decision": "FALSE_POSITIVE",
+   "reviewer_notes": "OOS"
+  },
+  {
+   "finding_id": "COR-6B1448",
+   "severity": "Low",
+   "scanner": "VulnCore",
+   "vulnerability_type": "predictable_resource_id",
+   "endpoint": "http://smpbptahfidzattaubah.sch.id/read/333/day-21-tolak-ukur-keberhasilan-ramadhan",
+   "parameter": "http://smpbptahfidzattaubah.sch.id/read/333/day-21-tolak-ukur-keberhasilan-ramadhan",
+   "reviewer_decision": "FALSE_POSITIVE",
+   "reviewer_notes": "OOS"
+  },
+  {
+   "finding_id": "COR-598504",
+   "severity": "Low",
+   "scanner": "VulnCore",
+   "vulnerability_type": "technology_version_disclosure",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP (Informational)"
+  },
+  {
+   "finding_id": "COR-03A1B6",
+   "severity": "Medium",
+   "scanner": "VulnCore",
+   "vulnerability_type": "cookie_missing_httponly",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "TRUE_POSITIVE",
+   "reviewer_notes": "TP"
+  },
+  {
+   "finding_id": "COR-E3FF05",
+   "severity": "Low",
+   "scanner": "VulnCore",
+   "vulnerability_type": "missing_subresource_integrity",
+   "endpoint": "https://suarapipa.com",
+   "parameter": "https://suarapipa.com",
+   "reviewer_decision": "FALSE_POSITIVE",
+   "reviewer_notes": "IC"
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+dataset_version,scenario_id,scenario_version,application,vulnerability_category,target_endpoint,http_method,parameter,expected_design,execution_status,oracle_status,oracle_label,oracle_reason,evidence_sufficient,required_evidence_missing_json,evidence_refs_json,evidence_entry_count,evidence_capture_status_counts_json,baseline_run_id,baseline_detected,baseline_finding_count,baseline_finding_ids_json,corvus_run_id,corvus_detected,corvus_validation_statuses_json,corvus_decision,corvus_validation_prediction,corvus_finding_count,corvus_finding_ids_json,review_status,reviewer_a_decision,reviewer_b_decision,adjudicator_decision,adjudication_pending,final_human_label,dataset_record_status
+1.0.0,SCN-JS-001,1.0.0,juice-shop,SQL Injection,/rest/user/login,POST,email,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-002,1.0.0,juice-shop,SQL Injection,/rest/products/search,GET,q,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-003,1.0.0,juice-shop,SQL Injection,/rest/user/login,POST,password,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-004,1.0.0,juice-shop,SQL Injection,/api/Products,GET,q,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-005,1.0.0,juice-shop,Cross-Site Scripting,/rest/products/search,GET,q,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-006,1.0.0,juice-shop,Cross-Site Scripting,/search,GET,q,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-007,1.0.0,juice-shop,Cross-Site Scripting,/rest/user/login,POST,email,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-008,1.0.0,juice-shop,Cross-Site Scripting,/rest/products/1/reviews,GET,q,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-009,1.0.0,juice-shop,Security Headers,/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-010,1.0.0,juice-shop,Security Headers,/rest/products/search,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-011,1.0.0,juice-shop,Security Headers,/api/Products,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-012,1.0.0,juice-shop,Security Headers,/rest/admin/application-version,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-013,1.0.0,juice-shop,Security Headers,/,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-014,1.0.0,juice-shop,Security Headers,/rest/products/search,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-015,1.0.0,juice-shop,Security Headers,/api/Products,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-016,1.0.0,juice-shop,Security Headers,/rest/admin/application-version,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-017,1.0.0,juice-shop,Directory Listing,/ftp/,GET,,POSITIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-018,1.0.0,juice-shop,Directory Listing,/assets/,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-019,1.0.0,juice-shop,Directory Listing,/,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-020,1.0.0,juice-shop,Exposed Files,/ftp/acquisitions.md,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-021,1.0.0,juice-shop,Exposed Files,/ftp/package.json.bak,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-022,1.0.0,juice-shop,Exposed Files,/rest/admin/application-configuration,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-023,1.0.0,juice-shop,Exposed Files,/ftp/corvus-not-present.bak,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-024,1.0.0,juice-shop,Exposed Files,/.git/HEAD,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-025,1.0.0,juice-shop,Authentication,/rest/user/login,POST,email,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-026,1.0.0,juice-shop,Authentication,/api/Users,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-027,1.0.0,juice-shop,Authentication,/rest/basket/1,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-028,1.0.0,juice-shop,Authentication,/rest/user/whoami,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-029,1.0.0,juice-shop,Authentication,/rest/user/login,POST,email,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-030,1.0.0,juice-shop,Authentication,/rest/user/authentication-details,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-031,1.0.0,juice-shop,Access Control,/api/Users,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-032,1.0.0,juice-shop,Access Control,/rest/basket/1,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-033,1.0.0,juice-shop,Access Control,/rest/order-history,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-034,1.0.0,juice-shop,Access Control,/rest/user/authentication-details,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-035,1.0.0,juice-shop,Access Control,/api/Feedbacks,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-036,1.0.0,juice-shop,Access Control,/rest/basket/2,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-037,1.0.0,juice-shop,Access Control,/rest/basket/3,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-038,1.0.0,juice-shop,Access Control,/rest/order-history/1,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-039,1.0.0,juice-shop,Access Control,/rest/user/2,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-040,1.0.0,juice-shop,Access Control,/rest/products/1/reviews,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-041,1.0.0,juice-shop,Security Misconfiguration,/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-042,1.0.0,juice-shop,Security Misconfiguration,/rest/admin/application-version,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-043,1.0.0,juice-shop,Security Misconfiguration,/robots.txt,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-044,1.0.0,juice-shop,Security Misconfiguration,/rest/products/search,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-045,1.0.0,juice-shop,Security Misconfiguration,/rest/products/1/reviews,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-046,1.0.0,juice-shop,Security Misconfiguration,/rest/products/search,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-047,1.0.0,juice-shop,Security Misconfiguration,/.well-known/security.txt,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-048,1.0.0,juice-shop,Security Misconfiguration,/api/Products,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-049,1.0.0,juice-shop,Security Misconfiguration,/rest/user/login,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-JS-050,1.0.0,juice-shop,Security Misconfiguration,/api/Feedbacks,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-001,1.0.0,dvwa,SQL Injection,/vulnerabilities/sqli/,GET,id,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-002,1.0.0,dvwa,SQL Injection,/vulnerabilities/sqli_blind/,GET,id,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-003,1.0.0,dvwa,SQL Injection,/vulnerabilities/exec/,POST,ip,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-004,1.0.0,dvwa,SQL Injection,/vulnerabilities/brute/,GET,username,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-005,1.0.0,dvwa,Cross-Site Scripting,/vulnerabilities/xss_r/,GET,name,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-006,1.0.0,dvwa,Cross-Site Scripting,/vulnerabilities/xss_d/,GET,default,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-007,1.0.0,dvwa,Cross-Site Scripting,/login.php,POST,username,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-008,1.0.0,dvwa,Cross-Site Scripting,/vulnerabilities/upload/,GET,name,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-009,1.0.0,dvwa,Security Headers,/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-010,1.0.0,dvwa,Security Headers,/login.php,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-011,1.0.0,dvwa,Security Headers,/vulnerabilities/sqli/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-012,1.0.0,dvwa,Security Headers,/vulnerabilities/xss_r/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-013,1.0.0,dvwa,Security Headers,/,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-014,1.0.0,dvwa,Security Headers,/login.php,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-015,1.0.0,dvwa,Security Headers,/vulnerabilities/sqli/,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-016,1.0.0,dvwa,Security Headers,/vulnerabilities/xss_r/,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-017,1.0.0,dvwa,Directory Listing,/vulnerabilities/,GET,,POSITIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-018,1.0.0,dvwa,Directory Listing,/docs/,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-019,1.0.0,dvwa,Directory Listing,/config/,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-020,1.0.0,dvwa,Exposed Files,/phpinfo.php,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-021,1.0.0,dvwa,Exposed Files,/robots.txt,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-022,1.0.0,dvwa,Exposed Files,/setup.php,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-023,1.0.0,dvwa,Exposed Files,/config/config.inc.php,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-024,1.0.0,dvwa,Exposed Files,/.git/HEAD,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-025,1.0.0,dvwa,Authentication,/login.php,POST,username,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-026,1.0.0,dvwa,Authentication,/setup.php,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-027,1.0.0,dvwa,Authentication,/vulnerabilities/view_source.php,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-028,1.0.0,dvwa,Authentication,/index.php,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-029,1.0.0,dvwa,Authentication,/instructions.php,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-030,1.0.0,dvwa,Authentication,/security.php,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-031,1.0.0,dvwa,Access Control,/security.php,GET,,POSITIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-032,1.0.0,dvwa,Access Control,/setup.php,GET,,POSITIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-033,1.0.0,dvwa,Access Control,/vulnerabilities/view_source.php,GET,,POSITIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-034,1.0.0,dvwa,Access Control,/vulnerabilities/view_help.php,GET,,POSITIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-035,1.0.0,dvwa,Access Control,/vulnerabilities/view_source_all.php,GET,,POSITIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-036,1.0.0,dvwa,Access Control,/security.php,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-037,1.0.0,dvwa,Access Control,/setup.php,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-038,1.0.0,dvwa,Access Control,/vulnerabilities/view_source.php,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-039,1.0.0,dvwa,Access Control,/vulnerabilities/view_help.php,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-040,1.0.0,dvwa,Access Control,/vulnerabilities/view_source_all.php,GET,,NEGATIVE,UNSUPPORTED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-041,1.0.0,dvwa,Security Misconfiguration,/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-042,1.0.0,dvwa,Security Misconfiguration,/login.php,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-043,1.0.0,dvwa,Security Misconfiguration,/vulnerabilities/xss_r/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-044,1.0.0,dvwa,Security Misconfiguration,/vulnerabilities/sqli/,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-045,1.0.0,dvwa,Security Misconfiguration,/setup.php,GET,,POSITIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-046,1.0.0,dvwa,Security Misconfiguration,/,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-047,1.0.0,dvwa,Security Misconfiguration,/.well-known/security.txt,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-048,1.0.0,dvwa,Security Misconfiguration,/index.php,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-049,1.0.0,dvwa,Security Misconfiguration,/instructions.php,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE
+1.0.0,SCN-DVWA-050,1.0.0,dvwa,Security Misconfiguration,/vulnerabilities/upload/,GET,,NEGATIVE,DEFINED,,,,,,,0,{},,,,,,,,,,,,PENDING,,,,false,,NOT_AVAILABLE

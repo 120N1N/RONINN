@@ -1,0 +1,39 @@
+{
+  "fit_seconds": 27.5,
+  "train_shape": [
+    264393,
+    15
+  ],
+  "test_shape": [
+    66099,
+    15
+  ],
+  "n_estimators": 100,
+  "max_depth_param": 15,
+  "criterion": "gini",
+  "class_weight": "balanced",
+  "random_state": 42,
+  "sklearn_version": "1.8.0",
+  "metrics": {
+    "accuracy": 0.58658981225132,
+    "precision": 0.07216344930381358,
+    "recall": 0.523884930060702,
+    "f1_score": 0.12685327198364008,
+    "fpr": 0.4095971754132563,
+    "cm": {
+      "tn": 36788,
+      "fp": 25522,
+      "fn": 1804,
+      "tp": 1985
+    }
+  },
+  "pred_equal_to_saved": true,
+  "pred_disagreements": 0,
+  "feature_importance_max_abs_diff": 0.0,
+  "feature_importance_equal": true,
+  "saved_sklearn_version_attr": null,
+  "refit_sha256_16": "4D023762363B6F28",
+  "saved_sha256_16": "A9C8DC0138E929C8",
+  "refit_size": 6441433,
+  "saved_size": 6441161
+}

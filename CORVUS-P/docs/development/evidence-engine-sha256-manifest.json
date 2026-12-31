@@ -1,0 +1,147 @@
+﻿[
+    {
+        "path":  "backend/core/evidence_storage.py",
+        "sha256":  "C74F31AD4312B74F4C747C4D8BFB48EDC9A2AB894383058535EB11DFBCB841B7",
+        "size":  5804
+    },
+    {
+        "path":  "backend/core/evidence_completeness.py",
+        "sha256":  "B35CB82D4D2A875093A0E627D7A73CD57CB7E2C4159E72E6C623E9CD570DA5F9",
+        "size":  12604
+    },
+    {
+        "path":  "backend/core/evidence_collection.py",
+        "sha256":  "9CDD57FDDE5313176180B1BECA43B46CD257442ACD97DF87568E21C9557AFFA7",
+        "size":  32820
+    },
+    {
+        "path":  "backend/core/evidence_review.py",
+        "sha256":  "AA5BD292B57D31DCC5C68243C84AC2E6CD7B7EE71C7990C8490A91860A497FC0",
+        "size":  15255
+    },
+    {
+        "path":  "backend/api/evidence.py",
+        "sha256":  "0DE4D37305B25AA34BE9717B822634F6EADCD90E61843B8466332A190D750A5F",
+        "size":  19257
+    },
+    {
+        "path":  "backend/migrations/versions/e7f8a9b0c1d2_evidence_engine.py",
+        "sha256":  "C6DC754E59FE41B572B1D18CA96B37BD139171C5747C13276583AAAB835FCCA7",
+        "size":  11767
+    },
+    {
+        "path":  "backend/db/models.py",
+        "sha256":  "8B50016BBB1E75C9AFBB2A84C294A7A107394F65EB6310E3DEF200CEB12119AD",
+        "size":  14877
+    },
+    {
+        "path":  "backend/db/schemas.py",
+        "sha256":  "75261198BA8FD7F74D9B8025D7FA1604583E9EF7F4FBF422621717C588E503CC",
+        "size":  1338
+    },
+    {
+        "path":  "backend/app.py",
+        "sha256":  "8DECFEA1F99EC270279BAB74F1EA77737F3B97E1580A8F503C3B50A422195943",
+        "size":  7333
+    },
+    {
+        "path":  "backend/core/orchestrator.py",
+        "sha256":  "F21912846A9123A07CB89893C59376D6DFFAF0C27FEAA3A7817D905DC745A9D3",
+        "size":  83394
+    },
+    {
+        "path":  "scripts/enrich_historical_44_evidence.py",
+        "sha256":  "5B7CB856A7B8D25BFAA012C088328A7530C82C1D644D50A08F8F32B9D3F88DA5",
+        "size":  15674
+    },
+    {
+        "path":  "frontend/src/components/EvidenceViewer.jsx",
+        "sha256":  "41C803E3067A3A941C552D71D9BF534F3AF8A2EC9CC754C879A361BDF9976097",
+        "size":  18648
+    },
+    {
+        "path":  "frontend/src/components/VulnDetailModal.jsx",
+        "sha256":  "E75E64302A25DBA6F3FBC8AF08D916EF52265B5A64D09CC2D7420DAFE7982BB7",
+        "size":  36638
+    },
+    {
+        "path":  "frontend/src/pages/Dashboard.jsx",
+        "sha256":  "353BA1144D40DBC8FBD2C7E4E63F38C7D32B3757CF94DBAA0F636CB5E40437B7",
+        "size":  56116
+    },
+    {
+        "path":  "tests/test_evidence_engine.py",
+        "sha256":  "BE2F371CCB809285A1868ACCB6613076E1D45A1E40AFD3C26E488710EC519275",
+        "size":  18215
+    },
+    {
+        "path":  "tests/conftest.py",
+        "sha256":  "6CBA66DFD714DDF7740FBFFA5A2D7253F69AA7B7DD87248FC181FC71899E7648",
+        "size":  1224
+    },
+    {
+        "path":  ".gitignore",
+        "sha256":  "7785D08E1BD99F50E73CBB549966D3FD78B9CDF50653AB2059DC1D37D3D15F3F",
+        "size":  471
+    },
+    {
+        "path":  "docs/development/raw-evidence-audit-report.md",
+        "sha256":  "7A28D900D3A293C2D5B2C75F0833609A82337C6086D5C9B4FB248E2116477365",
+        "size":  8294
+    },
+    {
+        "path":  "docs/development/evidence-collection-engine-design.md",
+        "sha256":  "BF3D08377A43EE8995181380B878D9A4B45FFAC360AEC2A22BEA4861FC756072",
+        "size":  6845
+    },
+    {
+        "path":  "docs/development/evidence-schema-documentation.md",
+        "sha256":  "FF5E9ACE1C250F9B85330144E1FA5D83B5D467804788675243AD68811728CED8",
+        "size":  6652
+    },
+    {
+        "path":  "docs/development/evidence-completeness-protocol.md",
+        "sha256":  "26075ADC09B9B4FCC07FDDB271B985FE7C7783A8CEBB5C464EA88B6EAAADBC88",
+        "size":  5040
+    },
+    {
+        "path":  "docs/development/ground-truth-labeling-protocol.md",
+        "sha256":  "DDC2B5ECAC38EFC74EB6F79678801E212677E92E567BD96AB959195EFBFE9FE1",
+        "size":  4912
+    },
+    {
+        "path":  "docs/development/historical-44-findings-evidence-audit.md",
+        "sha256":  "8AE7E2F30641F222054738663813A36B712118D7522CD4D883E4CACE03880878",
+        "size":  31275
+    },
+    {
+        "path":  "docs/development/ground-truth-dataset-readiness.md",
+        "sha256":  "CD0C9DC2CCEBC3CBB608CF4515E85423EDD8CD9FA32AE2AA47AC79AD7A1343BB",
+        "size":  3555
+    },
+    {
+        "path":  "docs/development/false-positive-evaluation-protocol.md",
+        "sha256":  "10EDFE98842C6ACD26C4EFCB3B973AA5ABD69D0EF98E8929E1155D081BFC2737",
+        "size":  3057
+    },
+    {
+        "path":  "docs/development/evidence-engine-regression-report.md",
+        "sha256":  "A28A535A0AD0AF02C7E3774DF28DB6E93B4746545B267367C34F76C3271F1772",
+        "size":  3984
+    },
+    {
+        "path":  "docs/development/evidence-engine-implementation-report.md",
+        "sha256":  "8166D4E2B68BCD9A6A3378400C048652D07272B3AE8F0CA8DD4866A71AE61BE4",
+        "size":  6626
+    },
+    {
+        "path":  "docs/development/historical_44_findings_evidence_enrichment.json",
+        "sha256":  "37C5392A2F1537315EA18AAE82E276C00A80BC934F71578B7669DB81E1229D15",
+        "size":  92891
+    },
+    {
+        "path":  "docs/development/historical_44_findings_evidence_matrix.csv",
+        "sha256":  "6DE563CED12D11B1EBC56EB768033B4277F95E209864E72772E26C5B9E263A68",
+        "size":  29925
+    }
+]

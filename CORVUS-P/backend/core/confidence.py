@@ -24,6 +24,99 @@ HEURISTIC_FEATURES = [
 ]
 MAX_CONSENSUS_TOOLS = 5.0
 
+# Random Forest is trained on DiverseVul source-code labels (C/C++ vulnerable vs
+# non-vulnerable code), NOT on HTTP finding validity. Its output is therefore
+# ADVISORY_ONLY for HTTP findings and is never used as validation ground truth.
+RF_ADVISORY_STATUS = "ADVISORY_ONLY"
+RF_DOMAIN_NOTE = (
+    "Model RF dilatih pada label kerentanan kode sumber C/C++ (DiverseVul/DS5), "
+    "bukan validitas temuan HTTP. Output bersifat advisory-only, bukan ground truth, "
+    "dan tidak boleh dipakai untuk menolak atau mengonfirmasi temuan."
+)
+
+
+def build_rf_advisory(
+    p_rf: float,
+    s_tool: float,
+    v_dom: float,
+    composite_score: float,
+    raw_model_prediction: Any,
+    model_name: str,
+    tools_detected: Optional[List[str]] = None,
+    threshold: float = 0.70,
+    evidence_validation_status: str = "NOT_EVALUATED",
+) -> Dict[str, Any]:
+    """Build the separated RF advisory payload (Phase 3).
+
+    ``raw_model_prediction`` is the raw argmax class of the source-code model
+    (0/1). The legacy composite threshold (CS >= 0.70) is retained only as a
+    diagnostic score and never decides a validation status.
+    """
+    def _clamp01(value: Any) -> float:
+        try:
+            f = float(value)
+        except (TypeError, ValueError):
+            f = 0.0
+        return max(0.0, min(1.0, f))
+
+    p_rf = _clamp01(p_rf)
+    cs = _clamp01(composite_score)
+    try:
+        raw_pred = int(raw_model_prediction)
+        if raw_pred not in (0, 1):
+            raw_pred = None
+    except (TypeError, ValueError):
+        raw_pred = None
+
+    model_confidence = p_rf if raw_pred == 1 else (1.0 - p_rf)
+    if raw_pred is None:
+        model_confidence = max(p_rf, 1.0 - p_rf)
+    advisory_label = (
+        "RF_ADVISORY_LEAN_VALID"
+        if raw_pred == 1
+        else ("RF_ADVISORY_LEAN_INVALID" if raw_pred == 0 else "RF_ADVISORY_UNAVAILABLE")
+    )
+    # Legacy ``predicted_class`` string is kept for UI/back-compat only; it is
+    # derived from the raw model argmax (never from the composite threshold)
+    # and is explicitly advisory.
+    legacy_predicted_class = (
+        "Valid Finding" if raw_pred == 1 else "False Positive"
+    ) if raw_pred is not None else "Unknown"
+
+    if cs >= 0.80:
+        conf_level = "HIGH"
+    elif cs >= 0.50:
+        conf_level = "MEDIUM"
+    else:
+        conf_level = "LOW"
+
+    return {
+        "model_name": model_name,
+        # Explicitly separated advisory fields:
+        "advisory_status": RF_ADVISORY_STATUS,
+        "advisory_only": True,
+        "used_for_validation": False,
+        "ground_truth_for_http": False,
+        "advisory_label": advisory_label,
+        "raw_model_prediction": raw_pred,
+        "model_confidence": round(float(model_confidence), 4),
+        "domain_note": RF_DOMAIN_NOTE,
+        "evidence_validation_status": evidence_validation_status,
+        # Model probability & legacy composite diagnostics:
+        "p_rf": round(p_rf, 4),
+        "p_rf_pct": round(p_rf * 100.0, 1),
+        "s_tool": round(_clamp01(s_tool), 4),
+        "v_dom": round(_clamp01(v_dom), 2),
+        "composite_score": round(cs, 4),
+        "confidence_score": round(cs, 4),
+        "confidence_pct": round(cs * 100.0, 1),
+        "confidence_level": conf_level,
+        "predicted_class": legacy_predicted_class,
+        "threshold": threshold,
+        "formula": "legacy diagnostic only: 0.50*P_RF + 0.30*S_tool + 0.20*S_DOM (tidak dipakai untuk validasi)",
+        "tools_detected": list(tools_detected or []),
+    }
+
 
 def extract_tool_tokens(finding: Dict[str, Any]) -> List[str]:
     """Mengambil daftar unik nama perkakas dari field source/tools_detected."""
@@ -387,7 +480,16 @@ def analyze_findings(
             conf_level = "LOW"
 
         pred_raw = preds[idx]
-        pred_label = "Valid Finding" if pred_raw == 1 or conf_pct >= 50.0 else "False Positive"
+        try:
+            raw_pred = int(pred_raw)
+            if raw_pred not in (0, 1):
+                raw_pred = None
+        except (TypeError, ValueError):
+            raw_pred = None
+        # Legacy compatibility label, derived from raw model argmax only;
+        # the real semantic fields below mark this output ADVISORY_ONLY.
+        pred_label = "Valid Finding" if raw_pred == 1 else "False Positive"
+        model_confidence = p_val if raw_pred == 1 else (1.0 - p_val)
 
         analyzed_results.append({
             "id": f.get("id") or f"FIND-{idx+1:04d}",
@@ -397,6 +499,13 @@ def analyze_findings(
             "endpoint": f.get("endpoint") or f.get("location") or "N/A",
             "source": f.get("source") or "Automated Scanner",
             "severity": (f.get("severity") or "Low").capitalize(),
+            "advisory_status": RF_ADVISORY_STATUS,
+            "advisory_only": True,
+            "used_for_validation": False,
+            "ground_truth_for_http": False,
+            "domain_note": RF_DOMAIN_NOTE,
+            "raw_model_prediction": raw_pred,
+            "model_confidence": round(float(model_confidence), 4),
             "predicted_class": pred_label,
             "confidence_score": conf_pct,
             "confidence_level": conf_level,

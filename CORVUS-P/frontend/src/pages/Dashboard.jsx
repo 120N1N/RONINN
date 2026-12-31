@@ -5,7 +5,7 @@ import logo from '../assets/logo.png';
 import VulnDetailModal from '../components/VulnDetailModal';
 import ReconResults from '../components/ReconResults';
 import AIBrainSummary from '../components/AIBrainSummary';
-import { isFindingTruePositive, getFindingConfidenceScore } from '../utils/findingHelper';
+import { isFindingTruePositive, isFindingFalsePositive, isFindingManualReview, isFindingUnvalidated, getAiValidationState, getFindingConfidenceScore } from '../utils/findingHelper';
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
@@ -292,7 +292,13 @@ const Dashboard = ({ user }) => {
                 return isFindingTruePositive(f);
             }
             if (findingsFilter === 'fp') {
-                return !isFindingTruePositive(f);
+                return isFindingFalsePositive(f);
+            }
+            if (findingsFilter === 'review') {
+                return isFindingManualReview(f);
+            }
+            if (findingsFilter === 'unvalidated') {
+                return isFindingUnvalidated(f);
             }
             return true;
         });
@@ -645,7 +651,19 @@ const Dashboard = ({ user }) => {
                             onClick={() => setFindingsFilter('fp')}
                             className={`px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${findingsFilter === 'fp' ? 'bg-red-700 text-white shadow-lg' : 'bg-slate-100 dark:bg-black/60 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-white border border-slate-300 dark:border-slate-800'}`}
                         >
-                            ✗ Filtered FP ({allFindings.filter(f => !isFindingTruePositive(f)).length})
+                            Ditolak AI / FP ({allFindings.filter(isFindingFalsePositive).length})
+                        </button>
+                        <button
+                            onClick={() => setFindingsFilter('review')}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${findingsFilter === 'review' ? 'bg-amber-600 text-white shadow-lg' : 'bg-slate-100 dark:bg-black/60 text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-white border border-slate-300 dark:border-slate-800'}`}
+                        >
+                            Manual Review ({allFindings.filter(isFindingManualReview).length})
+                        </button>
+                        <button
+                            onClick={() => setFindingsFilter('unvalidated')}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${findingsFilter === 'unvalidated' ? 'bg-slate-700 text-white shadow-lg' : 'bg-slate-100 dark:bg-black/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-800'}`}
+                        >
+                            Belum Final ({allFindings.filter(isFindingUnvalidated).length})
                         </button>
                     </div>
                 </div>
@@ -715,19 +733,42 @@ const Dashboard = ({ user }) => {
                                                     {/* Dual-Engine Validation Badge */}
                                                     {(() => {
                                                         const isTp = isFindingTruePositive(res);
+                                                        const isFp = isFindingFalsePositive(res);
+                                                        const aiState = getAiValidationState(res);
                                                         const confScore = getFindingConfidenceScore(res);
                                                         if (isTp) {
                                                             return (
                                                                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 px-2.5 py-1 rounded-lg">
                                                                     <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                                                                    <span>True Positive ({confScore}%)</span>
+                                                                    <span>Terkonfirmasi / True Positive ({confScore}%)</span>
                                                                 </span>
                                                             );
-                                                        } else if (val || res.rf_validation) {
+                                                        } else if (isFp) {
                                                             return (
                                                                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/30 px-2.5 py-1 rounded-lg">
                                                                     <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-400" />
-                                                                    <span>False Positive ({confScore}%)</span>
+                                                                    <span>Ditolak AI / False Positive ({confScore}%)</span>
+                                                                </span>
+                                                            );
+                                                        } else if (aiState === 'manual_review_required') {
+                                                            return (
+                                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/30 px-2.5 py-1 rounded-lg">
+                                                                    <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                                                    <span>Manual Review ({confScore}%)</span>
+                                                                </span>
+                                                            );
+                                                        } else if (aiState === 'validation_error') {
+                                                            return (
+                                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-500/30 px-2.5 py-1 rounded-lg">
+                                                                    <AlertTriangle className="w-3 h-3 text-orange-600 dark:text-orange-400" />
+                                                                    <span>Validation Error</span>
+                                                                </span>
+                                                            );
+                                                        } else if (aiState === 'unvalidated') {
+                                                            return (
+                                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-600"></span>
+                                                                    <span>Unvalidated</span>
                                                                 </span>
                                                             );
                                                         } else {
@@ -764,7 +805,7 @@ const Dashboard = ({ user }) => {
                 </div>
             </section>
         </div>
-        <VulnDetailModal finding={showDetail} onClose={() => setShowDetail(null)} />
+        <VulnDetailModal finding={showDetail} onClose={() => setShowDetail(null)} scanId={activeScan?.id || null} />
         </>
     );
 };

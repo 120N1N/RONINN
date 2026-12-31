@@ -191,7 +191,8 @@ def test_quick_scan_pipeline_end_to_end(local_target, monkeypatch):
         assert any("Phase 5: CUSTOM SAFE HEURISTIC AUDIT MODULES" in line for line in logs)
         assert any("VulnCore" in line for line in logs)
         # LLM path was reached but must show the offline fallback, not a cloud answer.
-        assert any("Fallback to heuristic for" in line for line in logs)
+        assert any("LLM unavailable for" in line for line in logs)
+        assert any("no validation decision recorded" in line for line in logs)
         assert any(
             f.get("ai_brain_status") == "LLM unavailable, fallback to heuristic rule."
             for f in findings

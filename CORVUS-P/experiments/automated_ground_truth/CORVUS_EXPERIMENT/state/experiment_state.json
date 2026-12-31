@@ -1,0 +1,324 @@
+{
+  "schema": "corvus-automated-ground-truth-state/1.0",
+  "harness_version": "automated-ground-truth-harness/1.0.0",
+  "experiment_run_id": "RUN-20261231T024024Z-76f36ec6",
+  "created_at": "2026-12-31T02:40:24.319156+00:00",
+  "updated_at": "2026-12-31T02:40:44.640018+00:00",
+  "phases": {
+    "preflight": {
+      "status": "COMPLETED",
+      "updated_at": "2026-12-31T02:40:31.903403+00:00",
+      "detail": {
+        "environment_status": "BLOCKED",
+        "blockers": [
+          "DOCKER_COMPOSE_NOT_AVAILABLE",
+          "SCANNER_BINARIES_NOT_AVAILABLE"
+        ],
+        "secrets_recorded": false
+      }
+    },
+    "lab": {
+      "status": "BLOCKED",
+      "updated_at": "2026-12-31T02:40:31.911313+00:00",
+      "detail": {
+        "status": "BLOCKED",
+        "reason": "docker executable not found on PATH",
+        "docker": {
+          "available": false,
+          "docker_binary": null,
+          "compose": "NOT_AVAILABLE",
+          "reason": "docker executable not found on PATH"
+        }
+      }
+    },
+    "oracle": {
+      "status": "BLOCKED",
+      "updated_at": "2026-12-31T02:40:35.995012+00:00",
+      "detail": {
+        "status": "BLOCKED",
+        "reason": "local lab health check failed; oracle/scanners are not run against an unhealthy or unreachable lab",
+        "health": {
+          "status": "UNHEALTHY",
+          "apps": {
+            "juice-shop": {
+              "url": "http://127.0.0.1:3000",
+              "healthy": false,
+              "status": "UNREACHABLE",
+              "reason": "ConnectionError: HTTPConnectionPool(host='127.0.0.1', port=3000): Max retries exceeded with url: / (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=3000): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))",
+              "checked_at": "2026-12-31T02:40:33.959149+00:00"
+            },
+            "dvwa": {
+              "url": "http://127.0.0.1:8081",
+              "healthy": false,
+              "status": "UNREACHABLE",
+              "reason": "ConnectionError: HTTPConnectionPool(host='127.0.0.1', port=8081): Max retries exceeded with url: / (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8081): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))",
+              "checked_at": "2026-12-31T02:40:35.995012+00:00"
+            }
+          },
+          "checked_at": "2026-12-31T02:40:35.995012+00:00"
+        }
+      }
+    },
+    "capture": {
+      "status": "NOT_AVAILABLE",
+      "updated_at": "2026-12-31T02:40:36.119241+00:00",
+      "detail": {
+        "status": "NOT_AVAILABLE",
+        "verification": {
+          "status": "NOT_AVAILABLE",
+          "manifest_path": "D:\\folsrc\\RONINN\\CORVUS-P\\experiments\\automated_ground_truth\\CORVUS_EXPERIMENT\\manifest\\evidence_manifest.json",
+          "checked": 0,
+          "verified": 0,
+          "changed": [],
+          "missing": [],
+          "errors": [
+            "manifest file not found"
+          ]
+        },
+        "store": {
+          "checked": 0,
+          "errors": [],
+          "ok": true,
+          "verified_at": "2026-12-31T02:40:36.003594+00:00"
+        },
+        "links": {
+          "status": "VERIFIED",
+          "linked": 0,
+          "run_scoped": 0,
+          "errors": []
+        },
+        "status_counts": {
+          "CAPTURED": 0,
+          "NOT_CAPTURED_BY_SOURCE": 0,
+          "CAPTURE_FAILED": 0,
+          "NOT_APPLICABLE": 0
+        }
+      }
+    },
+    "baseline": {
+      "status": "BLOCKED",
+      "updated_at": "2026-12-31T02:40:40.184861+00:00",
+      "detail": {
+        "status": "BLOCKED",
+        "reason": "local lab health check failed; oracle/scanners are not run against an unhealthy or unreachable lab",
+        "health": {
+          "status": "UNHEALTHY",
+          "apps": {
+            "juice-shop": {
+              "url": "http://127.0.0.1:3000",
+              "healthy": false,
+              "status": "UNREACHABLE",
+              "reason": "ConnectionError: HTTPConnectionPool(host='127.0.0.1', port=3000): Max retries exceeded with url: / (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=3000): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))",
+              "checked_at": "2026-12-31T02:40:38.144743+00:00"
+            },
+            "dvwa": {
+              "url": "http://127.0.0.1:8081",
+              "healthy": false,
+              "status": "UNREACHABLE",
+              "reason": "ConnectionError: HTTPConnectionPool(host='127.0.0.1', port=8081): Max retries exceeded with url: / (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8081): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))",
+              "checked_at": "2026-12-31T02:40:40.184010+00:00"
+            }
+          },
+          "checked_at": "2026-12-31T02:40:40.184861+00:00"
+        }
+      }
+    },
+    "corvus": {
+      "status": "BLOCKED",
+      "updated_at": "2026-12-31T02:40:44.266233+00:00",
+      "detail": {
+        "status": "BLOCKED",
+        "reason": "local lab health check failed; oracle/scanners are not run against an unhealthy or unreachable lab",
+        "health": {
+          "status": "UNHEALTHY",
+          "apps": {
+            "juice-shop": {
+              "url": "http://127.0.0.1:3000",
+              "healthy": false,
+              "status": "UNREACHABLE",
+              "reason": "ConnectionError: HTTPConnectionPool(host='127.0.0.1', port=3000): Max retries exceeded with url: / (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=3000): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))",
+              "checked_at": "2026-12-31T02:40:42.216472+00:00"
+            },
+            "dvwa": {
+              "url": "http://127.0.0.1:8081",
+              "healthy": false,
+              "status": "UNREACHABLE",
+              "reason": "ConnectionError: HTTPConnectionPool(host='127.0.0.1', port=8081): Max retries exceeded with url: / (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8081): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it\"))",
+              "checked_at": "2026-12-31T02:40:44.266233+00:00"
+            }
+          },
+          "checked_at": "2026-12-31T02:40:44.266233+00:00"
+        }
+      }
+    },
+    "evaluate": {
+      "status": "NOT_AVAILABLE",
+      "updated_at": "2026-12-31T02:40:44.333868+00:00",
+      "detail": {
+        "status": "NOT_AVAILABLE",
+        "evaluation_status": "NOT_AVAILABLE",
+        "evaluation_path": "evaluation/evaluation.json"
+      }
+    },
+    "export": {
+      "status": "COMPLETED",
+      "updated_at": "2026-12-31T02:40:44.640018+00:00",
+      "detail": {
+        "status": "COMPLETED",
+        "dataset_status": "EMPTY",
+        "dataset_version": "1.0.0",
+        "dataset_directory": "dataset/1.0.0",
+        "row_count": 100
+      }
+    }
+  },
+  "oracle_scenarios": {},
+  "evidence_phase": {},
+  "baseline_runs": {},
+  "corvus_runs": {},
+  "environment": {
+    "schema": "corvus-automated-ground-truth-environment/1.0",
+    "generated_at": "2026-12-31T02:40:31.898700+00:00",
+    "harness_version": "automated-ground-truth-harness/1.0.0",
+    "docker": {
+      "available": false,
+      "docker_binary": null,
+      "compose": "NOT_AVAILABLE",
+      "reason": "docker executable not found on PATH"
+    },
+    "scanners": {
+      "status": "NOT_AVAILABLE",
+      "available_count": 0,
+      "required_count": 6,
+      "tools": {
+        "nuclei": {
+          "available": false,
+          "path": null,
+          "version": null
+        },
+        "dalfox": {
+          "available": false,
+          "path": null,
+          "version": null
+        },
+        "loxs": {
+          "available": false,
+          "path": null,
+          "version": null
+        },
+        "ffuf": {
+          "available": false,
+          "path": null,
+          "version": null
+        },
+        "sqlmap": {
+          "available": false,
+          "path": null,
+          "version": null
+        },
+        "katana": {
+          "available": false,
+          "path": null,
+          "version": null
+        }
+      }
+    },
+    "python": {
+      "python_version": "3.12.7",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "modules": {
+        "yaml": {
+          "available": true,
+          "version": "6.0.3"
+        },
+        "requests": {
+          "available": true,
+          "version": "2.34.2"
+        },
+        "bs4": {
+          "available": true,
+          "version": "4.15.0"
+        },
+        "sklearn": {
+          "available": true,
+          "version": "1.8.0"
+        },
+        "playwright": {
+          "available": true,
+          "version": null
+        }
+      },
+      "playwright_browser": {
+        "chromium_executable": "C:\\Users\\sainul\\AppData\\Local\\ms-playwright\\chromium-1255\\chrome-win64\\chrome.exe"
+      }
+    },
+    "targets": {
+      "apps": {
+        "juice-shop": {
+          "url": "http://127.0.0.1:3000",
+          "allowlisted": true,
+          "safe": true
+        },
+        "dvwa": {
+          "url": "http://127.0.0.1:8081",
+          "allowlisted": true,
+          "safe": true
+        }
+      },
+      "allowed_origins": [
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:8081"
+      ]
+    },
+    "lab": {
+      "compose_file": "D:\\folsrc\\RONINN\\CORVUS-P\\experiments\\automated_ground_truth\\lab\\docker-compose.yml",
+      "compose_file_present": true,
+      "env_example_present": true,
+      "env_file_present": false,
+      "scenario_control_present": true,
+      "services": [
+        "juice-shop",
+        "dvwa",
+        "dvwa-db"
+      ],
+      "image_references": {
+        "juice-shop": "bkimminich/juice-shop:v20.5.0",
+        "dvwa": "corvus-local/dvwa:v1.9-3cd38c4",
+        "dvwa-db": "mariadb:10.11.20",
+        "redis": "redis:7.2.17-alpine"
+      }
+    },
+    "blockers": [
+      "DOCKER_COMPOSE_NOT_AVAILABLE",
+      "SCANNER_BINARIES_NOT_AVAILABLE"
+    ],
+    "status": "BLOCKED",
+    "secrets_recorded": false,
+    "note": "Only availability flags and public version strings are recorded; no environment values or secrets are stored."
+  },
+  "evaluation": {
+    "status": "NOT_AVAILABLE",
+    "evaluation_path": "evaluation/evaluation.json",
+    "report_path": "evaluation/evaluation_report.md",
+    "generated_at": "2026-12-31T02:40:44.325314+00:00",
+    "eligible_binary_scenarios": 0
+  },
+  "export": {
+    "dataset_version": "1.0.0",
+    "dataset_directory": "dataset/1.0.0",
+    "status": "EMPTY",
+    "row_count": 100,
+    "oracle_available_row_count": 0,
+    "generated_at": "2026-12-31T02:40:44.631890+00:00"
+  },
+  "catalog_path": "D:\\folsrc\\RONINN\\CORVUS-P\\experiments\\automated_ground_truth\\scenario_catalog.json",
+  "catalog_sha256": "47cadcac371704630d2b0bf1578eaee1fbf3139a242b3f6116cb70b0df056ae1",
+  "scenario_filter": {
+    "apps": [
+      "both"
+    ],
+    "scenario_count": 100,
+    "selected_count": 100
+  },
+  "history": []
+}

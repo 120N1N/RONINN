@@ -1,0 +1,825 @@
+{
+  "schema": "corvus-automated-ground-truth-evaluation/1.0",
+  "evaluation_version": "evaluation-engine/1.0.0",
+  "generated_at": "2026-12-31T02:40:44.325314+00:00",
+  "status": "NOT_AVAILABLE",
+  "advisory_only": {
+    "random_forest_advisory_only": true,
+    "random_forest_used_for_labels": false,
+    "random_forest_used_for_metrics": false,
+    "note": "RF remains ADVISORY_ONLY and never provides ground truth, labels, CONFIRMED/REJECTED decisions, or evaluation outcomes."
+  },
+  "sections": {
+    "A_dataset_coverage": {
+      "total_scenarios": 100,
+      "supported_scenarios": 84,
+      "unsupported_scenarios": 16,
+      "oracle_results_present": 0,
+      "eligible_binary_scenarios": 0,
+      "excluded_from_binary": 100,
+      "exclusion_reason_counts": {
+        "NO_ORACLE_RESULT": 100,
+        "UNSUPPORTED_SCENARIO": 16
+      },
+      "duplicate_rows_collapsed": 0,
+      "duplicate_scenarios": {},
+      "conflicting_duplicate_scenarios": [],
+      "application_counts": {
+        "juice-shop": 50,
+        "dvwa": 50
+      },
+      "category_counts": {
+        "SQL Injection": 8,
+        "Cross-Site Scripting": 8,
+        "Security Headers": 16,
+        "Directory Listing": 6,
+        "Exposed Files": 10,
+        "Authentication": 12,
+        "Access Control": 20,
+        "Security Misconfiguration": 20
+      },
+      "note": "Each catalog scenario contributes at most one sample; duplicate rows/scans are never independent samples."
+    },
+    "B_oracle_evidence_quality": {
+      "oracle_label_counts": {},
+      "oracle_status_counts": {},
+      "evidence": {
+        "status": "AVAILABLE",
+        "entry_count": 0,
+        "capture_status_counts": {
+          "CAPTURED": 0,
+          "NOT_CAPTURED_BY_SOURCE": 0,
+          "CAPTURE_FAILED": 0,
+          "NOT_APPLICABLE": 0
+        },
+        "other_statuses": {}
+      },
+      "human_review": {
+        "status": "AVAILABLE",
+        "decision_count": 0,
+        "both_reviewers_completed": 0,
+        "agreement_count": 0,
+        "conflict_count": 0,
+        "adjudication_pending_count": 0,
+        "resolved_count": 0,
+        "sampling_queue_count": 100,
+        "note": "Human review metrics are reported separately from automated metric eligibility."
+      },
+      "eligibility_by_scenario": {
+        "SCN-JS-001": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-002": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-003": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-004": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-005": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-006": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-007": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-008": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-009": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-010": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-011": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-012": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-013": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-014": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-015": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-016": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-017": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-018": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-019": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-020": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-021": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-022": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-023": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-024": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-025": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-026": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-027": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-028": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-029": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-030": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-031": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-032": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-033": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-034": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-035": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-036": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-037": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-038": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-039": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-040": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-041": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-042": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-043": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-044": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-045": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-046": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-047": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-048": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-049": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-JS-050": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-001": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-002": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-003": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-004": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-005": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-006": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-007": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-008": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-009": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-010": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-011": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-012": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-013": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-014": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-015": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-016": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-017": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-018": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-019": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-020": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-021": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-022": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-023": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-024": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-025": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-026": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-027": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-028": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-029": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-030": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-031": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-032": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-033": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-034": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-035": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-036": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-037": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-038": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-039": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-040": {
+          "eligible": false,
+          "reasons": [
+            "UNSUPPORTED_SCENARIO",
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-041": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-042": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-043": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-044": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-045": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-046": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-047": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-048": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-049": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        },
+        "SCN-DVWA-050": {
+          "eligible": false,
+          "reasons": [
+            "NO_ORACLE_RESULT"
+          ]
+        }
+      }
+    },
+    "C_baseline": {
+      "status": "NOT_AVAILABLE",
+      "coverage": {
+        "apps_requested": [
+          "dvwa",
+          "juice-shop"
+        ],
+        "apps_with_runs": [],
+        "apps_missing": [
+          "dvwa",
+          "juice-shop"
+        ]
+      },
+      "metrics": {
+        "status": "NOT_AVAILABLE",
+        "support": 0,
+        "tp": 0,
+        "fp": 0,
+        "tn": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "sensitivity": null,
+        "specificity": null,
+        "f1": null,
+        "accuracy": null,
+        "balanced_accuracy": null,
+        "false_positive_rate": null,
+        "false_negative_rate": null,
+        "false_discovery_rate": null,
+        "negative_predictive_value": null,
+        "confidence_intervals": {
+          "status": "NOT_AVAILABLE",
+          "reason": "no interval estimator is implemented; none are fabricated"
+        }
+      },
+      "abstentions": 0,
+      "total_scenarios": 0,
+      "note": "Baseline prediction positive = any parsed finding matched to the scenario; no validation abstention layer."
+    },
+    "D_corvus": {
+      "status": "NOT_AVAILABLE",
+      "coverage": {
+        "apps_requested": [
+          "dvwa",
+          "juice-shop"
+        ],
+        "apps_with_runs": [],
+        "apps_missing": [
+          "dvwa",
+          "juice-shop"
+        ]
+      },
+      "detection_layer": {
+        "metrics": {
+          "status": "NOT_AVAILABLE",
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "sensitivity": null,
+          "specificity": null,
+          "f1": null,
+          "accuracy": null,
+          "balanced_accuracy": null,
+          "false_positive_rate": null,
+          "false_negative_rate": null,
+          "false_discovery_rate": null,
+          "negative_predictive_value": null,
+          "confidence_intervals": {
+            "status": "NOT_AVAILABLE",
+            "reason": "no interval estimator is implemented; none are fabricated"
+          }
+        },
+        "abstentions": 0,
+        "note": "Detection layer counts any normalized finding matched to the scenario, before validation filtering."
+      },
+      "validation_decision_layer": {
+        "metrics": {
+          "status": "NOT_AVAILABLE",
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "sensitivity": null,
+          "specificity": null,
+          "f1": null,
+          "accuracy": null,
+          "balanced_accuracy": null,
+          "false_positive_rate": null,
+          "false_negative_rate": null,
+          "false_discovery_rate": null,
+          "negative_predictive_value": null,
+          "confidence_intervals": {
+            "status": "NOT_AVAILABLE",
+            "reason": "no interval estimator is implemented; none are fabricated"
+          }
+        },
+        "abstentions": 0,
+        "decision_counts": {},
+        "validation_status_counts": {},
+        "note": "Positive only with CONFIRMED validation; REJECTED counts negative; LIKELY/INCONCLUSIVE/unvalidated abstain and are excluded from binary metrics."
+      },
+      "run_summaries": {}
+    },
+    "E_paired_comparison": {
+      "status": "NOT_AVAILABLE",
+      "scenario_count": 0,
+      "scenario_ids": [],
+      "baseline": null,
+      "corvus": null,
+      "fp_reduction_absolute": null,
+      "fp_reduction_relative": null,
+      "tp_retention": null,
+      "tp_delta": null,
+      "inferential_statistics": {
+        "status": "NOT_AVAILABLE",
+        "reason": "no paired eligible baseline+CORVUS non-abstaining scenarios"
+      }
+    }
+  },
+  "per_scenario": {},
+  "run_summaries": {
+    "baseline": {},
+    "corvus": {}
+  },
+  "limitations": [
+    "No confidence intervals or statistical significance tests are computed; none are fabricated.",
+    "Binary metrics cover only oracle VERIFIED CONFIRMED/REJECTED scenarios with sufficient captured evidence.",
+    "Duplicate scenario rows are collapsed and conflicting duplicates are excluded from binary metrics.",
+    "Random Forest is advisory only and is not used for labels or metrics."
+  ]
+}

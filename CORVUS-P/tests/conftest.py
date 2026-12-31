@@ -16,6 +16,8 @@ if not os.environ.get("DATABASE_URL"):
     _TMP_DIR = tempfile.mkdtemp(prefix="corvus_pytest_")
     _db_path = (Path(_TMP_DIR) / "test_corvus.db").as_posix()
     os.environ["DATABASE_URL"] = f"sqlite:///{_db_path}"
+    # Keep immutable evidence objects produced by tests out of the repo tree.
+    os.environ.setdefault("CORVUS_EVIDENCE_DIR", str(Path(_TMP_DIR) / "evidence_store"))
 
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("USE_LOCAL_TASK_RUNNER", "true")

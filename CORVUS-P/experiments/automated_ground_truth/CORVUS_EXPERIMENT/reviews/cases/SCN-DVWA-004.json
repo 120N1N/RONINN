@@ -1,0 +1,26 @@
+{
+  "schema": "corvus-automated-ground-truth-blinded-case/1.0",
+  "scenario_id": "SCN-DVWA-004",
+  "application": "dvwa",
+  "vulnerability_category": "SQL Injection",
+  "target_endpoint": "/vulnerabilities/brute/",
+  "http_method": "GET",
+  "parameter": "username",
+  "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+  "expected_state": "NOT_VULNERABLE",
+  "expected_design": "NEGATIVE",
+  "oracle_type": "sqli_boolean_differential",
+  "required_evidence": [
+    "http_request",
+    "http_response_headers",
+    "http_response_body"
+  ],
+  "evidence": [],
+  "blinding": {
+    "oracle_label_hidden": true,
+    "scanner_results_hidden": true,
+    "corvus_results_hidden": true,
+    "random_forest_hidden": true
+  },
+  "oracle_result_present_for_audit": false
+}

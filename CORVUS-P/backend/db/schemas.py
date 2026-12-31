@@ -14,6 +14,7 @@ class UserCreate(UserBase):
 class UserResponse(UserBase):
     id: str
     photo_url: Optional[str] = None
+    role: Optional[str] = "analyst"
     
     class Config:
         from_attributes = True

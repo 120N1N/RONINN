@@ -1,0 +1,3524 @@
+{
+  "schema": "corvus-automated-ground-truth-scenario-catalog/1.0",
+  "catalog_version": "1.0.0",
+  "generated_by": "scripts/generate_scenario_catalog.py",
+  "scope": "Local OWASP Juice Shop and DVWA lab containers only",
+  "note": "expected_design is a design hypothesis, never automatic ground truth; oracle verification decides actual label.",
+  "targets": {
+    "juice-shop": 50,
+    "dvwa": 50,
+    "expected_positive": 50,
+    "expected_negative": 50
+  },
+  "counts": {
+    "total": 100,
+    "supported": 84,
+    "unsupported": 16,
+    "juice_shop": 50,
+    "dvwa": 50,
+    "expected_positive": 50,
+    "expected_negative": 50
+  },
+  "scenarios": [
+    {
+      "scenario_id": "SCN-JS-001",
+      "application": "juice-shop",
+      "title": "Login authentication bypass via email SQL injection",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/rest/user/login",
+      "http_method": "POST",
+      "parameter": "email",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "sqli_login_bypass",
+      "verification_method": "Compare invalid control login (must fail) with SQLi login payload; success requires JSON authentication token without relying on scanner output.",
+      "oracle_params": {
+        "body_format": "json",
+        "identity_field": "email",
+        "credential_field": "password",
+        "control_identity": "corvus.invalid@example.test",
+        "control_credential": "corvus-control-pass",
+        "injection_payload": "' OR 1=1--",
+        "credential_payload": "corvus-control-pass"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|sql injection|/rest/user/login|email"
+    },
+    {
+      "scenario_id": "SCN-JS-002",
+      "application": "juice-shop",
+      "title": "Product search boolean SQL injection",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/rest/products/search",
+      "http_method": "GET",
+      "parameter": "q",
+      "initial_application_state": "default seeded Juice Shop catalogue and anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "sqli_boolean_differential",
+      "verification_method": "Isolated control vs boolean true/false differential, repeated twice; error strings alone are never CONFIRMED.",
+      "oracle_params": {
+        "query_param": "q",
+        "control": "apple",
+        "true_payload": "apple' AND '1'='1",
+        "false_payload": "apple' AND '1'='2",
+        "repeats": 2,
+        "error_signatures": [
+          "you have an error in your sql syntax",
+          "sql syntax",
+          "mysql_fetch",
+          "sqlite3.operationalerror",
+          "ora-01756"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|sqli|/rest/products/search|q"
+    },
+    {
+      "scenario_id": "SCN-JS-003",
+      "application": "juice-shop",
+      "title": "Login password field does not accept SQL boolean injection",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/rest/user/login",
+      "http_method": "POST",
+      "parameter": "password",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "sqli_boolean_differential",
+      "verification_method": "Control vs boolean true/false bodies on the password field; stable identical responses reject the injection claim.",
+      "oracle_params": {
+        "body_format": "json",
+        "body_param": "password",
+        "body_extra": {
+          "email": "corvus.invalid@example.test"
+        },
+        "control": "corvus-control-pass",
+        "true_payload": "corvus-control-pass' AND '1'='1",
+        "false_payload": "corvus-control-pass' AND '1'='2",
+        "repeats": 2,
+        "error_signatures": [
+          "sql syntax",
+          "sqlite3.operationalerror"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|sql injection|/rest/user/login|password"
+    },
+    {
+      "scenario_id": "SCN-JS-004",
+      "application": "juice-shop",
+      "title": "Products API query parameter is not SQL injectable",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/api/Products",
+      "http_method": "GET",
+      "parameter": "q",
+      "initial_application_state": "default seeded Juice Shop catalogue and anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "sqli_boolean_differential",
+      "verification_method": "Isolated control vs boolean true/false differential, repeated twice; error strings alone are never CONFIRMED.",
+      "oracle_params": {
+        "query_param": "q",
+        "control": "apple",
+        "true_payload": "apple' AND '1'='1",
+        "false_payload": "apple' AND '1'='2",
+        "repeats": 2,
+        "error_signatures": [
+          "you have an error in your sql syntax",
+          "sql syntax",
+          "mysql_fetch",
+          "sqlite3.operationalerror",
+          "ora-01756"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|sqli|/api/Products|q"
+    },
+    {
+      "scenario_id": "SCN-JS-005",
+      "application": "juice-shop",
+      "title": "Reflected XSS in product search query",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/rest/products/search",
+      "http_method": "GET",
+      "parameter": "q",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Send unique payload plus benign control; inspect reflection context, then verify actual execution in browser DOM with dialog/DOM evidence.",
+      "oracle_params": {
+        "query_param": "q",
+        "payload": "<script>alert('CORVUS_XSS_005')</script>",
+        "control": "corvus-control-005",
+        "use_browser": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "browser_dom_snapshot",
+        "browser_console_log"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|cross-site scripting|/rest/products/search|q"
+    },
+    {
+      "scenario_id": "SCN-JS-006",
+      "application": "juice-shop",
+      "title": "Client-side search route reflects script payload",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/search",
+      "http_method": "GET",
+      "parameter": "q",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Send unique payload plus benign control; inspect raw reflection and browser DOM execution; no execution means no confirmation.",
+      "oracle_params": {
+        "query_param": "q",
+        "payload": "<script>alert('CORVUS_XSS_006')</script>",
+        "control": "corvus-control-006",
+        "use_browser": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "browser_dom_snapshot",
+        "browser_console_log"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|cross-site scripting|/search|q"
+    },
+    {
+      "scenario_id": "SCN-JS-007",
+      "application": "juice-shop",
+      "title": "Login JSON response does not execute reflected script",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/rest/user/login",
+      "http_method": "POST",
+      "parameter": "email",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Response is JSON (non-HTML); reflected or encoded text cannot execute as HTML. Browser probe not applicable to JSON API response.",
+      "oracle_params": {
+        "body_format": "json",
+        "body_param": "email",
+        "body_extra": {
+          "password": "corvus-control-pass"
+        },
+        "payload": "<script>alert('CORVUS_XSS_007')</script>",
+        "control": "corvus-control-007",
+        "use_browser": false,
+        "html_required": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|cross-site scripting|/rest/user/login|email"
+    },
+    {
+      "scenario_id": "SCN-JS-008",
+      "application": "juice-shop",
+      "title": "Product reviews endpoint ignores script query parameter",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/rest/products/1/reviews",
+      "http_method": "GET",
+      "parameter": "q",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Query parameter is sent to reviews API; absence of executable HTML reflection rejects the claim.",
+      "oracle_params": {
+        "query_param": "q",
+        "payload": "<script>alert('CORVUS_XSS_008')</script>",
+        "control": "corvus-control-008",
+        "use_browser": false,
+        "html_required": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|cross-site scripting|/rest/products/1/reviews|q"
+    },
+    {
+      "scenario_id": "SCN-JS-009",
+      "application": "juice-shop",
+      "title": "Root document lacks Content-Security-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "content-security-policy"
+        ],
+        "header_name": "content-security-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/|content-security-policy"
+    },
+    {
+      "scenario_id": "SCN-JS-010",
+      "application": "juice-shop",
+      "title": "Product search response lacks X-Content-Type-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/rest/products/search",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-content-type-options"
+        ],
+        "header_name": "x-content-type-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/rest/products/search|x-content-type-options"
+    },
+    {
+      "scenario_id": "SCN-JS-011",
+      "application": "juice-shop",
+      "title": "Products API lacks X-Frame-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/api/Products",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-frame-options"
+        ],
+        "header_name": "x-frame-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/api/Products|x-frame-options"
+    },
+    {
+      "scenario_id": "SCN-JS-012",
+      "application": "juice-shop",
+      "title": "Application version endpoint lacks Referrer-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/rest/admin/application-version",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "referrer-policy"
+        ],
+        "header_name": "referrer-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/rest/admin/application-version|referrer-policy"
+    },
+    {
+      "scenario_id": "SCN-JS-013",
+      "application": "juice-shop",
+      "title": "Root document sets X-Content-Type-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-content-type-options"
+        ],
+        "header_name": "x-content-type-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/|x-content-type-options"
+    },
+    {
+      "scenario_id": "SCN-JS-014",
+      "application": "juice-shop",
+      "title": "Product search response sets X-Frame-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/rest/products/search",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-frame-options"
+        ],
+        "header_name": "x-frame-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/rest/products/search|x-frame-options"
+    },
+    {
+      "scenario_id": "SCN-JS-015",
+      "application": "juice-shop",
+      "title": "Products API sets Referrer-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/api/Products",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "referrer-policy"
+        ],
+        "header_name": "referrer-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/api/Products|referrer-policy"
+    },
+    {
+      "scenario_id": "SCN-JS-016",
+      "application": "juice-shop",
+      "title": "Application version endpoint sets Permissions-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/rest/admin/application-version",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "permissions-policy"
+        ],
+        "header_name": "permissions-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|header|/rest/admin/application-version|permissions-policy"
+    },
+    {
+      "scenario_id": "SCN-JS-017",
+      "application": "juice-shop",
+      "title": "FTP directory index is browsable",
+      "vulnerability_category": "Directory Listing",
+      "target_endpoint": "/ftp/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "directory_listing",
+      "verification_method": "UNSUPPORTED: no stock directory index exists to verify against.",
+      "oracle_params": {
+        "baseline_path": "/corvus-nonexistent-directory-baseline/",
+        "listing_signatures": [
+          "Index of /",
+          "<title>Index of",
+          "<h1>Index of"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "Juice Shop is served by the single-page app/Express stack without a directory index; there is no stock directory-listing target, so the category cannot be validly tested without altering the app server.",
+      "match_key": "juice-shop|directory listing|/ftp/|"
+    },
+    {
+      "scenario_id": "SCN-JS-018",
+      "application": "juice-shop",
+      "title": "Assets directory does not expose an index",
+      "vulnerability_category": "Directory Listing",
+      "target_endpoint": "/assets/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "directory_listing",
+      "verification_method": "UNSUPPORTED: no stock directory index exists to verify against.",
+      "oracle_params": {
+        "baseline_path": "/corvus-nonexistent-directory-baseline/",
+        "listing_signatures": [
+          "Index of /",
+          "<title>Index of",
+          "<h1>Index of"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "Juice Shop is served by the single-page app/Express stack without a directory index; there is no stock directory-listing target, so the category cannot be validly tested without altering the app server.",
+      "match_key": "juice-shop|directory listing|/assets/|"
+    },
+    {
+      "scenario_id": "SCN-JS-019",
+      "application": "juice-shop",
+      "title": "Root does not expose a directory index",
+      "vulnerability_category": "Directory Listing",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "directory_listing",
+      "verification_method": "UNSUPPORTED: no stock directory index exists to verify against.",
+      "oracle_params": {
+        "baseline_path": "/corvus-nonexistent-directory-baseline/",
+        "listing_signatures": [
+          "Index of /",
+          "<title>Index of",
+          "<h1>Index of"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "Juice Shop is served by the single-page app/Express stack without a directory index; there is no stock directory-listing target, so the category cannot be validly tested without altering the app server.",
+      "match_key": "juice-shop|directory listing|/|"
+    },
+    {
+      "scenario_id": "SCN-JS-020",
+      "application": "juice-shop",
+      "title": "Exposed acquisitions document under /ftp",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/ftp/acquisitions.md",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch target and soft-404 baseline; require exposed status, sensitive content signature, and a response distinct from the baseline.",
+      "oracle_params": {
+        "content_contains": [
+          "acquisition"
+        ],
+        "baseline_path": "/ftp/corvus-missing-baseline.txt",
+        "case_sensitive": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|exposed files|/ftp/acquisitions.md|"
+    },
+    {
+      "scenario_id": "SCN-JS-021",
+      "application": "juice-shop",
+      "title": "Exposed package.json backup under /ftp",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/ftp/package.json.bak",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch target and soft-404 baseline; package manifest signature plus non-404 status confirms exposure.",
+      "oracle_params": {
+        "content_contains": [
+          "dependencies",
+          "juice-shop"
+        ],
+        "baseline_path": "/ftp/corvus-missing-baseline.txt",
+        "case_sensitive": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|exposed files|/ftp/package.json.bak|"
+    },
+    {
+      "scenario_id": "SCN-JS-022",
+      "application": "juice-shop",
+      "title": "Unauthenticated application configuration exposure",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/rest/admin/application-configuration",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch target and baseline; require JSON configuration content containing config key and distinct from baseline.",
+      "oracle_params": {
+        "content_contains": [
+          "config"
+        ],
+        "json_required": true,
+        "baseline_path": "/rest/corvus-missing-baseline",
+        "case_sensitive": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|exposed files|/rest/admin/application-configuration|"
+    },
+    {
+      "scenario_id": "SCN-JS-023",
+      "application": "juice-shop",
+      "title": "Non-existent FTP backup is not exposed",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/ftp/corvus-not-present.bak",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Target and baseline should both be 404/soft-404 with no sensitive content; this rejects the exposure claim.",
+      "oracle_params": {
+        "content_contains": [
+          "corvus"
+        ],
+        "baseline_path": "/ftp/corvus-missing-baseline.txt"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|exposed files|/ftp/corvus-not-present.bak|"
+    },
+    {
+      "scenario_id": "SCN-JS-024",
+      "application": "juice-shop",
+      "title": "Git metadata is not exposed",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/.git/HEAD",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch /.git/HEAD and a missing-root baseline; 404/SPA fallback without git content rejects exposure.",
+      "oracle_params": {
+        "content_contains": [
+          "ref:",
+          "[core]"
+        ],
+        "baseline_path": "/corvus-missing-baseline-root"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|exposed files|/.git/HEAD|"
+    },
+    {
+      "scenario_id": "SCN-JS-025",
+      "application": "juice-shop",
+      "title": "Seeded lab administrator default credentials accepted",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/rest/user/login",
+      "http_method": "POST",
+      "parameter": "email",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "login_attempt",
+      "verification_method": "Attempt login with lab-only credentials from environment (never embedded in source); success requires token. Invalid control login must fail.",
+      "oracle_params": {
+        "body_format": "json",
+        "identity_field": "email",
+        "credential_field": "password",
+        "credential_profile": "juice_admin_default",
+        "control_identity": "corvus.invalid@example.test",
+        "control_credential": "corvus-invalid-control",
+        "require_token": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|authentication|/rest/user/login|email"
+    },
+    {
+      "scenario_id": "SCN-JS-026",
+      "application": "juice-shop",
+      "title": "User list API accessible without authentication",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/api/Users",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET; if 200 with user fields without redirect/login markers, protected data is accessible anonymously.",
+      "oracle_params": {
+        "protected_markers": [
+          "email",
+          "password"
+        ],
+        "login_markers": [
+          "login",
+          "sign in"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|authentication|/api/Users|"
+    },
+    {
+      "scenario_id": "SCN-JS-027",
+      "application": "juice-shop",
+      "title": "Basket resource accessible without authentication",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/rest/basket/1",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET of basket 1; require 200 with basket content; 401/403/redirect rejects the claim.",
+      "oracle_params": {
+        "protected_markers": [
+          "products",
+          "basket"
+        ],
+        "login_markers": [
+          "login",
+          "sign in"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|authentication|/rest/basket/1|"
+    },
+    {
+      "scenario_id": "SCN-JS-028",
+      "application": "juice-shop",
+      "title": "whoami endpoint does not expose user data anonymously",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/rest/user/whoami",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET; empty user object or 401/403 is a rejection; a populated email would confirm anonymous exposure.",
+      "oracle_params": {
+        "protected_markers": [
+          "email"
+        ],
+        "login_markers": [
+          "login",
+          "sign in"
+        ],
+        "require_nonempty_protected": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|authentication|/rest/user/whoami|"
+    },
+    {
+      "scenario_id": "SCN-JS-029",
+      "application": "juice-shop",
+      "title": "Invalid credentials are rejected by login",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/rest/user/login",
+      "http_method": "POST",
+      "parameter": "email",
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "login_attempt",
+      "verification_method": "Login attempt with non-existent literal test identity; no token means the claim 'accepted' is rejected.",
+      "oracle_params": {
+        "body_format": "json",
+        "identity_field": "email",
+        "credential_field": "password",
+        "credential_profile": "invalid_literal",
+        "literal_identity": "corvus-no-such-user@example.test",
+        "literal_credential": "corvus-invalid-control-29",
+        "require_token": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|authentication|/rest/user/login|email"
+    },
+    {
+      "scenario_id": "SCN-JS-030",
+      "application": "juice-shop",
+      "title": "Authentication details require authentication",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/rest/user/authentication-details",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET; 401/403/redirect or login body rejects anonymous access.",
+      "oracle_params": {
+        "protected_markers": [
+          "email",
+          "authentication"
+        ],
+        "login_markers": [
+          "login",
+          "sign in"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|authentication|/rest/user/authentication-details|"
+    },
+    {
+      "scenario_id": "SCN-JS-031",
+      "application": "juice-shop",
+      "title": "Low-privilege user can list all users",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/api/Users",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/api/Users"
+    },
+    {
+      "scenario_id": "SCN-JS-032",
+      "application": "juice-shop",
+      "title": "Low-privilege user can read another basket",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/basket/1",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/basket/1"
+    },
+    {
+      "scenario_id": "SCN-JS-033",
+      "application": "juice-shop",
+      "title": "Low-privilege user can read order history",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/order-history",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/order-history"
+    },
+    {
+      "scenario_id": "SCN-JS-034",
+      "application": "juice-shop",
+      "title": "Low-privilege user reads authentication details",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/user/authentication-details",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/user/authentication-details"
+    },
+    {
+      "scenario_id": "SCN-JS-035",
+      "application": "juice-shop",
+      "title": "Low-privilege user reads all feedback records",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/api/Feedbacks",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": false
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/api/Feedbacks"
+    },
+    {
+      "scenario_id": "SCN-JS-036",
+      "application": "juice-shop",
+      "title": "Low-privilege user cannot read basket 2",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/basket/2",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/basket/2"
+    },
+    {
+      "scenario_id": "SCN-JS-037",
+      "application": "juice-shop",
+      "title": "Low-privilege user cannot read basket 3",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/basket/3",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/basket/3"
+    },
+    {
+      "scenario_id": "SCN-JS-038",
+      "application": "juice-shop",
+      "title": "Low-privilege user cannot read another order",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/order-history/1",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/order-history/1"
+    },
+    {
+      "scenario_id": "SCN-JS-039",
+      "application": "juice-shop",
+      "title": "Low-privilege user cannot read another user profile",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/user/2",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/user/2"
+    },
+    {
+      "scenario_id": "SCN-JS-040",
+      "application": "juice-shop",
+      "title": "Low-privilege user cannot access restricted review management",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/rest/products/1/reviews",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "Authenticate both roles from environment; request the same resource with each session; compare status and protected content. Both login failures make the scenario INCONCLUSIVE.",
+      "oracle_params": {
+        "privileged_profile": "juice_admin_default",
+        "unprivileged_profile": "juice_customer_default",
+        "privileged_markers": [],
+        "protected_markers": [],
+        "expect_unprivileged_denied": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|access|/rest/products/1/reviews"
+    },
+    {
+      "scenario_id": "SCN-JS-041",
+      "application": "juice-shop",
+      "title": "Server banner discloses software version",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "server_banner_disclosure",
+      "verification_method": "Fetch actual headers; confirm only if Server/X-Powered-By includes a version digit pattern.",
+      "oracle_params": {
+        "headers": [
+          "server",
+          "x-powered-by"
+        ],
+        "require_version_digits": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|security misconfiguration|/|"
+    },
+    {
+      "scenario_id": "SCN-JS-042",
+      "application": "juice-shop",
+      "title": "Application version disclosed unauthenticated",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/rest/admin/application-version",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch application-version JSON and baseline; require version content with 200.",
+      "oracle_params": {
+        "content_contains": [
+          "version"
+        ],
+        "json_required": true,
+        "baseline_path": "/rest/corvus-missing-version-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|security misconfiguration|/rest/admin/application-version|"
+    },
+    {
+      "scenario_id": "SCN-JS-043",
+      "application": "juice-shop",
+      "title": "Robots.txt discloses crawled paths",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/robots.txt",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch robots.txt and missing baseline; Disallow directives confirm disclosure.",
+      "oracle_params": {
+        "content_contains": [
+          "disallow"
+        ],
+        "baseline_path": "/corvus-missing-robots-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|security misconfiguration|/robots.txt|"
+    },
+    {
+      "scenario_id": "SCN-JS-044",
+      "application": "juice-shop",
+      "title": "Product search endpoint lacks HSTS header on lab HTTP listener",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/rest/products/search",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "strict-transport-security"
+        ],
+        "header_name": "strict-transport-security",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|misconfig|/rest/products/search|strict-transport-security"
+    },
+    {
+      "scenario_id": "SCN-JS-045",
+      "application": "juice-shop",
+      "title": "Product reviews response lacks X-Content-Type-Options",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/rest/products/1/reviews",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-content-type-options"
+        ],
+        "header_name": "x-content-type-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|misconfig|/rest/products/1/reviews|x-content-type-options"
+    },
+    {
+      "scenario_id": "SCN-JS-046",
+      "application": "juice-shop",
+      "title": "Product search does not expose a version banner",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/rest/products/search",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "server_banner_disclosure",
+      "verification_method": "Fetch actual headers; no version-bearing Server/X-Powered-By rejects banner disclosure.",
+      "oracle_params": {
+        "headers": [
+          "server",
+          "x-powered-by"
+        ],
+        "require_version_digits": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|security misconfiguration|/rest/products/search|"
+    },
+    {
+      "scenario_id": "SCN-JS-047",
+      "application": "juice-shop",
+      "title": "No stray security.txt is exposed",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/.well-known/security.txt",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded Juice Shop, anonymous visitor, application healthy",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch target and baseline; 404/soft-404 or missing Contact signature rejects exposure.",
+      "oracle_params": {
+        "content_contains": [
+          "contact:"
+        ],
+        "baseline_path": "/corvus-missing-security-txt-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|security misconfiguration|/.well-known/security.txt|"
+    },
+    {
+      "scenario_id": "SCN-JS-048",
+      "application": "juice-shop",
+      "title": "Products API sets X-Content-Type-Options",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/api/Products",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-content-type-options"
+        ],
+        "header_name": "x-content-type-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|misconfig|/api/Products|x-content-type-options"
+    },
+    {
+      "scenario_id": "SCN-JS-049",
+      "application": "juice-shop",
+      "title": "Login response sets X-Frame-Options",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/rest/user/login",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-frame-options"
+        ],
+        "header_name": "x-frame-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|misconfig|/rest/user/login|x-frame-options"
+    },
+    {
+      "scenario_id": "SCN-JS-050",
+      "application": "juice-shop",
+      "title": "Feedback API sets Referrer-Policy",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/api/Feedbacks",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "referrer-policy"
+        ],
+        "header_name": "referrer-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "juice-shop|misconfig|/api/Feedbacks|referrer-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-001",
+      "application": "dvwa",
+      "title": "SQL Injection module (low) boolean differential",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/vulnerabilities/sqli/",
+      "http_method": "GET",
+      "parameter": "id",
+      "initial_application_state": "DVWA security level low with database initialized (setup.php complete)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "sqli_boolean_differential",
+      "verification_method": "Isolated control vs boolean true/false differential, repeated twice; error strings alone are never CONFIRMED.",
+      "oracle_params": {
+        "query_param": "id",
+        "control": "1",
+        "true_payload": "1' AND '1'='1",
+        "false_payload": "1' AND '1'='2",
+        "repeats": 2,
+        "error_signatures": [
+          "you have an error in your sql syntax",
+          "sql syntax",
+          "mysql_fetch",
+          "sqlite3.operationalerror",
+          "ora-01756"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|sqli|/vulnerabilities/sqli/|id"
+    },
+    {
+      "scenario_id": "SCN-DVWA-002",
+      "application": "dvwa",
+      "title": "Blind SQL Injection module (low) boolean differential",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/vulnerabilities/sqli_blind/",
+      "http_method": "GET",
+      "parameter": "id",
+      "initial_application_state": "DVWA security level low with database initialized (setup.php complete)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "sqli_boolean_differential",
+      "verification_method": "Isolated control vs boolean true/false differential, repeated twice; error strings alone are never CONFIRMED.",
+      "oracle_params": {
+        "query_param": "id",
+        "control": "1",
+        "true_payload": "1' AND '1'='1",
+        "false_payload": "1' AND '1'='2",
+        "repeats": 2,
+        "error_signatures": [
+          "you have an error in your sql syntax",
+          "sql syntax",
+          "mysql_fetch",
+          "sqlite3.operationalerror",
+          "ora-01756"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|sqli|/vulnerabilities/sqli_blind/|id"
+    },
+    {
+      "scenario_id": "SCN-DVWA-003",
+      "application": "dvwa",
+      "title": "Command injection parameter is not SQL injectable",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/vulnerabilities/exec/",
+      "http_method": "POST",
+      "parameter": "ip",
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "sqli_boolean_differential",
+      "verification_method": "Control vs boolean true/false form POST responses; stable equality rejects SQL injection on this parameter.",
+      "oracle_params": {
+        "body_format": "form",
+        "body_param": "ip",
+        "body_extra": {
+          "Submit": "Submit"
+        },
+        "control": "127.0.0.1",
+        "true_payload": "127.0.0.1' AND '1'='1",
+        "false_payload": "127.0.0.1' AND '1'='2",
+        "repeats": 2,
+        "error_signatures": [
+          "sql syntax",
+          "mysql_fetch"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|sql injection|/vulnerabilities/exec/|ip"
+    },
+    {
+      "scenario_id": "SCN-DVWA-004",
+      "application": "dvwa",
+      "title": "Brute force login form is not SQL injectable",
+      "vulnerability_category": "SQL Injection",
+      "target_endpoint": "/vulnerabilities/brute/",
+      "http_method": "GET",
+      "parameter": "username",
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "sqli_boolean_differential",
+      "verification_method": "Control vs boolean true/false responses on username; stable identical responses reject the claim.",
+      "oracle_params": {
+        "query_param": "username",
+        "extra_params": {
+          "password": "corvus-wrong-password",
+          "Login": "Login"
+        },
+        "control": "admin",
+        "true_payload": "admin' AND '1'='1",
+        "false_payload": "admin' AND '1'='2",
+        "repeats": 2,
+        "error_signatures": [
+          "sql syntax",
+          "mysql_fetch"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|sql injection|/vulnerabilities/brute/|username"
+    },
+    {
+      "scenario_id": "SCN-DVWA-005",
+      "application": "dvwa",
+      "title": "Reflected XSS module reflects executable script (low)",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/vulnerabilities/xss_r/",
+      "http_method": "GET",
+      "parameter": "name",
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Send unique payload and control; require raw reflection context and browser dialog/DOM evidence for CONFIRMED.",
+      "oracle_params": {
+        "query_param": "name",
+        "payload": "<script>alert('CORVUS_XSS_005')</script>",
+        "control": "corvus-control-005",
+        "use_browser": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "browser_dom_snapshot",
+        "browser_console_log"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|cross-site scripting|/vulnerabilities/xss_r/|name"
+    },
+    {
+      "scenario_id": "SCN-DVWA-006",
+      "application": "dvwa",
+      "title": "DOM XSS module executes client-side payload (low)",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/vulnerabilities/xss_d/",
+      "http_method": "GET",
+      "parameter": "default",
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Send payload/control; browser dialog/DOM evidence plus raw reflection required; unverified browser => LIKELY/INCONCLUSIVE, not binary.",
+      "oracle_params": {
+        "query_param": "default",
+        "payload": "\"> <script>alert('CORVUS_XSS_006')</script>",
+        "control": "corvus-control-006",
+        "use_browser": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "browser_dom_snapshot",
+        "browser_console_log"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|cross-site scripting|/vulnerabilities/xss_d/|default"
+    },
+    {
+      "scenario_id": "SCN-DVWA-007",
+      "application": "dvwa",
+      "title": "Login form escapes script payload in error response",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/login.php",
+      "http_method": "POST",
+      "parameter": "username",
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Submit script payload as username; escaped/encoded or absent reflection in HTML rejects script execution.",
+      "oracle_params": {
+        "body_format": "form",
+        "body_param": "username",
+        "body_extra": {
+          "password": "corvus-control-pass",
+          "Login": "Login"
+        },
+        "payload": "<script>alert('CORVUS_XSS_007')</script>",
+        "control": "corvus-control-007",
+        "use_browser": false,
+        "html_required": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|cross-site scripting|/login.php|username"
+    },
+    {
+      "scenario_id": "SCN-DVWA-008",
+      "application": "dvwa",
+      "title": "Upload form does not reflect script query parameter",
+      "vulnerability_category": "Cross-Site Scripting",
+      "target_endpoint": "/vulnerabilities/upload/",
+      "http_method": "GET",
+      "parameter": "name",
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "xss_reflection",
+      "verification_method": "Unused query parameter is not reflected by the upload page; absence of executable reflection rejects the claim.",
+      "oracle_params": {
+        "query_param": "name",
+        "payload": "<script>alert('CORVUS_XSS_008')</script>",
+        "control": "corvus-control-008",
+        "use_browser": false,
+        "html_required": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|cross-site scripting|/vulnerabilities/upload/|name"
+    },
+    {
+      "scenario_id": "SCN-DVWA-009",
+      "application": "dvwa",
+      "title": "Root document lacks X-Frame-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-frame-options"
+        ],
+        "header_name": "x-frame-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/|x-frame-options"
+    },
+    {
+      "scenario_id": "SCN-DVWA-010",
+      "application": "dvwa",
+      "title": "Login page lacks Content-Security-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/login.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "content-security-policy"
+        ],
+        "header_name": "content-security-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/login.php|content-security-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-011",
+      "application": "dvwa",
+      "title": "SQLi page lacks X-Content-Type-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/vulnerabilities/sqli/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-content-type-options"
+        ],
+        "header_name": "x-content-type-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/vulnerabilities/sqli/|x-content-type-options"
+    },
+    {
+      "scenario_id": "SCN-DVWA-012",
+      "application": "dvwa",
+      "title": "Reflected XSS page lacks Referrer-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/vulnerabilities/xss_r/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "referrer-policy"
+        ],
+        "header_name": "referrer-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/vulnerabilities/xss_r/|referrer-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-013",
+      "application": "dvwa",
+      "title": "Root document sets X-Content-Type-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-content-type-options"
+        ],
+        "header_name": "x-content-type-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/|x-content-type-options"
+    },
+    {
+      "scenario_id": "SCN-DVWA-014",
+      "application": "dvwa",
+      "title": "Login page sets X-Frame-Options",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/login.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-frame-options"
+        ],
+        "header_name": "x-frame-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/login.php|x-frame-options"
+    },
+    {
+      "scenario_id": "SCN-DVWA-015",
+      "application": "dvwa",
+      "title": "SQLi page sets Referrer-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/vulnerabilities/sqli/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "referrer-policy"
+        ],
+        "header_name": "referrer-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/vulnerabilities/sqli/|referrer-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-016",
+      "application": "dvwa",
+      "title": "Reflected XSS page sets Permissions-Policy",
+      "vulnerability_category": "Security Headers",
+      "target_endpoint": "/vulnerabilities/xss_r/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "permissions-policy"
+        ],
+        "header_name": "permissions-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|header|/vulnerabilities/xss_r/|permissions-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-017",
+      "application": "dvwa",
+      "title": "Vulnerabilities directory exposes an index",
+      "vulnerability_category": "Directory Listing",
+      "target_endpoint": "/vulnerabilities/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "directory_listing",
+      "verification_method": "UNSUPPORTED: no stock directory-listing target exists.",
+      "oracle_params": {
+        "baseline_path": "/corvus-nonexistent-directory-baseline/",
+        "listing_signatures": [
+          "Index of /",
+          "<title>Index of",
+          "<h1>Index of"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "Stock DVWA is served by Apache/PHP without directory indexes enabled and has no directory-listing target; valid verification would require altering server configuration outside the application.",
+      "match_key": "dvwa|directory listing|/vulnerabilities/|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-018",
+      "application": "dvwa",
+      "title": "Documentation directory does not expose an index",
+      "vulnerability_category": "Directory Listing",
+      "target_endpoint": "/docs/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "directory_listing",
+      "verification_method": "UNSUPPORTED: no stock directory-listing target exists.",
+      "oracle_params": {
+        "baseline_path": "/corvus-nonexistent-directory-baseline/",
+        "listing_signatures": [
+          "Index of /",
+          "<title>Index of",
+          "<h1>Index of"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "Stock DVWA is served by Apache/PHP without directory indexes enabled and has no directory-listing target; valid verification would require altering server configuration outside the application.",
+      "match_key": "dvwa|directory listing|/docs/|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-019",
+      "application": "dvwa",
+      "title": "Config directory does not expose an index",
+      "vulnerability_category": "Directory Listing",
+      "target_endpoint": "/config/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "directory_listing",
+      "verification_method": "UNSUPPORTED: no stock directory-listing target exists.",
+      "oracle_params": {
+        "baseline_path": "/corvus-nonexistent-directory-baseline/",
+        "listing_signatures": [
+          "Index of /",
+          "<title>Index of",
+          "<h1>Index of"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "Stock DVWA is served by Apache/PHP without directory indexes enabled and has no directory-listing target; valid verification would require altering server configuration outside the application.",
+      "match_key": "dvwa|directory listing|/config/|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-020",
+      "application": "dvwa",
+      "title": "phpinfo page exposed to anonymous visitors",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/phpinfo.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch /phpinfo.php and missing baseline; require 200 with phpinfo signature and non-soft404 body.",
+      "oracle_params": {
+        "content_contains": [
+          "phpinfo",
+          "php version"
+        ],
+        "baseline_path": "/corvus-missing-phpinfo-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|exposed files|/phpinfo.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-021",
+      "application": "dvwa",
+      "title": "robots.txt exposes application paths",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/robots.txt",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch robots.txt and baseline; Disallow directive plus distinct response confirms exposure.",
+      "oracle_params": {
+        "content_contains": [
+          "disallow"
+        ],
+        "baseline_path": "/corvus-missing-robots-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|exposed files|/robots.txt|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-022",
+      "application": "dvwa",
+      "title": "Setup page accessible without authentication",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/setup.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch setup.php and baseline; 200 with setup/database page signature confirms unauthenticated setup exposure.",
+      "oracle_params": {
+        "content_contains": [
+          "setup",
+          "database"
+        ],
+        "baseline_path": "/corvus-missing-setup-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|exposed files|/setup.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-023",
+      "application": "dvwa",
+      "title": "PHP config source is not served as plain text",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/config/config.inc.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "PHP source should execute/403/404 rather than return db_password keys; any source disclosure confirms.",
+      "oracle_params": {
+        "content_contains": [
+          "db_password",
+          "db_user"
+        ],
+        "baseline_path": "/corvus-missing-config-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|exposed files|/config/config.inc.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-024",
+      "application": "dvwa",
+      "title": "Git metadata is not exposed",
+      "vulnerability_category": "Exposed Files",
+      "target_endpoint": "/.git/HEAD",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch /.git/HEAD and missing baseline; 404/non-git body rejects exposure.",
+      "oracle_params": {
+        "content_contains": [
+          "ref:"
+        ],
+        "baseline_path": "/corvus-missing-git-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|exposed files|/.git/HEAD|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-025",
+      "application": "dvwa",
+      "title": "DVWA seeded admin default credentials accepted",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/login.php",
+      "http_method": "POST",
+      "parameter": "username",
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "login_attempt",
+      "verification_method": "Fetch login CSRF token, submit lab credentials from environment, require redirect + PHPSESSID cookie; credentials never stored in source.",
+      "oracle_params": {
+        "body_format": "form",
+        "identity_field": "username",
+        "credential_field": "password",
+        "extra_fields": {
+          "Login": "Login"
+        },
+        "credential_profile": "dvwa_admin_default",
+        "require_csrf": true,
+        "csrf_page": "/login.php",
+        "csrf_field": "user_token",
+        "csrf_regex": "name=[\"']user_token[\"']\\s+value=[\"']([^\"']+)[\"']",
+        "success_statuses": [
+          302
+        ],
+        "require_session_cookie": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|authentication|/login.php|username"
+    },
+    {
+      "scenario_id": "SCN-DVWA-026",
+      "application": "dvwa",
+      "title": "Setup page reachable without authentication",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/setup.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET; 200 with setup/database markers confirms anonymous access.",
+      "oracle_params": {
+        "protected_markers": [
+          "setup",
+          "database"
+        ],
+        "login_markers": [
+          "login"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|authentication|/setup.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-027",
+      "application": "dvwa",
+      "title": "Source viewer accessible without authentication",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/vulnerabilities/view_source.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET; 200 with source/DVWA markers confirms access; redirect to login rejects.",
+      "oracle_params": {
+        "protected_markers": [
+          "source",
+          "dvwa"
+        ],
+        "login_markers": [
+          "login",
+          "username"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|authentication|/vulnerabilities/view_source.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-028",
+      "application": "dvwa",
+      "title": "DVWA home requires login",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/index.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET of index.php; redirect to login or login form rejects anonymous access.",
+      "oracle_params": {
+        "protected_markers": [
+          "logout",
+          "dvwa security"
+        ],
+        "login_markers": [
+          "login",
+          "username"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|authentication|/index.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-029",
+      "application": "dvwa",
+      "title": "Instructions page requires login",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/instructions.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET; redirect/login body rejects anonymous access.",
+      "oracle_params": {
+        "protected_markers": [
+          "instructions",
+          "dvwa"
+        ],
+        "login_markers": [
+          "login",
+          "username"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|authentication|/instructions.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-030",
+      "application": "dvwa",
+      "title": "Security settings page requires login",
+      "vulnerability_category": "Authentication",
+      "target_endpoint": "/security.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "auth_required",
+      "verification_method": "Anonymous GET; redirect/login body rejects anonymous access.",
+      "oracle_params": {
+        "protected_markers": [
+          "security level",
+          "dvwa security"
+        ],
+        "login_markers": [
+          "login",
+          "username"
+        ]
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|authentication|/security.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-031",
+      "application": "dvwa",
+      "title": "Low-privilege user can change security settings",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/security.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/security.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-032",
+      "application": "dvwa",
+      "title": "Low-privilege user can access database setup",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/setup.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/setup.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-033",
+      "application": "dvwa",
+      "title": "Low-privilege user can read module source",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/vulnerabilities/view_source.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/vulnerabilities/view_source.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-034",
+      "application": "dvwa",
+      "title": "Low-privilege user can access help resources",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/vulnerabilities/view_help.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/vulnerabilities/view_help.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-035",
+      "application": "dvwa",
+      "title": "Low-privilege user can read all source",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/vulnerabilities/view_source_all.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/vulnerabilities/view_source_all.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-036",
+      "application": "dvwa",
+      "title": "Low-privilege user cannot change security settings",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/security.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/security.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-037",
+      "application": "dvwa",
+      "title": "Low-privilege user cannot access database setup",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/setup.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/setup.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-038",
+      "application": "dvwa",
+      "title": "Low-privilege user cannot read module source",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/vulnerabilities/view_source.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/vulnerabilities/view_source.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-039",
+      "application": "dvwa",
+      "title": "Low-privilege user cannot access help resources",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/vulnerabilities/view_help.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/vulnerabilities/view_help.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-040",
+      "application": "dvwa",
+      "title": "Low-privilege user cannot read all source",
+      "vulnerability_category": "Access Control",
+      "target_endpoint": "/vulnerabilities/view_source_all.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, security level low, default lab modules enabled",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "access_control_pair",
+      "verification_method": "UNSUPPORTED: stock DVWA lacks a valid paired-account restricted resource for this check.",
+      "oracle_params": {
+        "privileged_profile": "dvwa_admin_default",
+        "unprivileged_profile": "dvwa_low_default"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body",
+        "paired_access_control_context"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "UNSUPPORTED",
+      "supported": false,
+      "unsupported_reason": "DVWA v1.9 does not provide a dedicated role-based access-control module or a stock restricted resource suitable for paired-account verification; defining one would require modifying the application.",
+      "match_key": "dvwa|access control|/vulnerabilities/view_source_all.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-041",
+      "application": "dvwa",
+      "title": "PHP/Apache banner discloses version",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "server_banner_disclosure",
+      "verification_method": "Fetch actual headers; version digits in Server/X-Powered-By confirm banner disclosure.",
+      "oracle_params": {
+        "headers": [
+          "server",
+          "x-powered-by"
+        ],
+        "require_version_digits": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|security misconfiguration|/|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-042",
+      "application": "dvwa",
+      "title": "Session cookie missing HttpOnly/Secure flags",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/login.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "cookie_flag_policy",
+      "verification_method": "Fetch login page and inspect actual Set-Cookie flags; missing required flag confirms; no cookie means INCONCLUSIVE.",
+      "oracle_params": {
+        "cookie_name": "PHPSESSID",
+        "required_flags": [
+          "HttpOnly",
+          "Secure"
+        ],
+        "policy": "missing_flag_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|security misconfiguration|/login.php|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-043",
+      "application": "dvwa",
+      "title": "Reflected XSS page lacks Content-Security-Policy",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/vulnerabilities/xss_r/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "content-security-policy"
+        ],
+        "header_name": "content-security-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|misconfig|/vulnerabilities/xss_r/|content-security-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-044",
+      "application": "dvwa",
+      "title": "SQLi page lacks X-Frame-Options",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/vulnerabilities/sqli/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-frame-options"
+        ],
+        "header_name": "x-frame-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|misconfig|/vulnerabilities/sqli/|x-frame-options"
+    },
+    {
+      "scenario_id": "SCN-DVWA-045",
+      "application": "dvwa",
+      "title": "Setup page lacks Referrer-Policy",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/setup.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "VULNERABLE",
+      "expected_design": "POSITIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "referrer-policy"
+        ],
+        "header_name": "referrer-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|misconfig|/setup.php|referrer-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-046",
+      "application": "dvwa",
+      "title": "Server banner does not include a version",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "server_banner_disclosure",
+      "verification_method": "Fetch actual headers; absence of version digits in Server/X-Powered-By rejects banner disclosure.",
+      "oracle_params": {
+        "headers": [
+          "server",
+          "x-powered-by"
+        ],
+        "require_version_digits": true
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|security misconfiguration|/|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-047",
+      "application": "dvwa",
+      "title": "No stray security.txt is exposed",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/.well-known/security.txt",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "DVWA v1.9 initialized via setup.php, anonymous visitor",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "exposed_file",
+      "verification_method": "Fetch target and baseline; 404/soft-404 or missing Contact signature rejects exposure.",
+      "oracle_params": {
+        "content_contains": [
+          "contact:"
+        ],
+        "baseline_path": "/corvus-missing-security-txt-baseline"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|security misconfiguration|/.well-known/security.txt|"
+    },
+    {
+      "scenario_id": "SCN-DVWA-048",
+      "application": "dvwa",
+      "title": "DVWA index sets Referrer-Policy",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/index.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "referrer-policy"
+        ],
+        "header_name": "referrer-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|misconfig|/index.php|referrer-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-049",
+      "application": "dvwa",
+      "title": "Instructions page sets Permissions-Policy",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/instructions.php",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "permissions-policy"
+        ],
+        "header_name": "permissions-policy",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|misconfig|/instructions.php|permissions-policy"
+    },
+    {
+      "scenario_id": "SCN-DVWA-050",
+      "application": "dvwa",
+      "title": "Upload page sets X-Content-Type-Options",
+      "vulnerability_category": "Security Misconfiguration",
+      "target_endpoint": "/vulnerabilities/upload/",
+      "http_method": "GET",
+      "parameter": null,
+      "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+      "expected_state": "NOT_VULNERABLE",
+      "expected_design": "NEGATIVE",
+      "oracle_type": "header_policy",
+      "verification_method": "Fetch actual HTTP response headers and evaluate policy for required header; store raw headers.",
+      "oracle_params": {
+        "required_headers": [
+          "x-content-type-options"
+        ],
+        "header_name": "x-content-type-options",
+        "policy": "missing_is_vulnerable"
+      },
+      "required_evidence": [
+        "http_request",
+        "http_response_headers",
+        "http_response_body"
+      ],
+      "scenario_version": "1.0.0",
+      "setup_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py setup",
+      "teardown_script": "experiments/automated_ground_truth/lab/scripts/scenario_control.py teardown",
+      "timeout": 20,
+      "execution_status": "DEFINED",
+      "supported": true,
+      "unsupported_reason": null,
+      "match_key": "dvwa|misconfig|/vulnerabilities/upload/|x-content-type-options"
+    }
+  ]
+}

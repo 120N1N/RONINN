@@ -27,7 +27,7 @@ import logo from '../assets/logo.png';
 import VulnDetailModal from '../components/VulnDetailModal';
 import ReportComparisonModal from '../components/ReportComparisonModal';
 import AIBrainSummary from '../components/AIBrainSummary';
-import { isFindingTruePositive, getFindingConfidenceScore } from '../utils/findingHelper';
+import { isFindingTruePositive, isFindingFalsePositive, isFindingManualReview, isFindingUnvalidated, getAiValidationState, getFindingConfidenceScore } from '../utils/findingHelper';
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
@@ -303,18 +303,24 @@ const ReportsPage = () => {
                     {(() => {
                         const fList = h.findings || [];
                         const tp = fList.filter(isFindingTruePositive).length;
-                        const fp = fList.filter(f => !isFindingTruePositive(f)).length;
-                        const valCount = fList.filter(f => f.ai_brain_validation || f.ai_validation || f.rf_validation).length;
+                        const fp = fList.filter(isFindingFalsePositive).length;
+                        const reviewCount = fList.filter(isFindingManualReview).length;
+                        const pendingFinal = fList.filter(isFindingUnvalidated).length;
+                        const valCount = tp + fp;
                         return (
-                            <div className="flex items-center gap-2 mb-4 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-red-950/40 text-[10px] font-bold">
+                            <div className="flex items-center gap-2 mb-4 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-red-950/40 text-[10px] font-bold flex-wrap">
                                 <Brain className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
                                 <span className="text-slate-600 dark:text-slate-400 font-black uppercase text-[8px] tracking-wider">AI:</span>
-                                <span className="text-emerald-600 dark:text-emerald-400 font-black">{tp} TP</span>
-                                <span className="text-slate-400">•</span>
-                                <span className="text-red-500 font-black">{fp} FP</span>
+                                <span className="text-emerald-600 dark:text-emerald-400 font-black">{tp} terkonfirmasi</span>
+                                <span className="text-slate-400">-</span>
+                                <span className="text-red-500 font-black">{fp} ditolak AI</span>
+                                <span className="text-slate-400">-</span>
+                                <span className="text-amber-600 dark:text-amber-400 font-black">{reviewCount} manual review</span>
+                                <span className="text-slate-400">-</span>
+                                <span className="text-slate-500 font-black">{pendingFinal} belum final</span>
                                 {valCount > 0 && (
                                     <span className="text-[9px] text-slate-500 ml-auto font-mono">
-                                        {Math.round((valCount / Math.max(fList.length, 1)) * 100)}% verified
+                                        {Math.round((valCount / Math.max(fList.length, 1)) * 100)}% hasil AI final
                                     </span>
                                 )}
                             </div>
@@ -789,7 +795,9 @@ const ReportsPage = () => {
                         {(() => {
                             const rawList = Array.isArray(selectedReport.findings) ? selectedReport.findings : [];
                             const tpNum = rawList.filter(isFindingTruePositive).length;
-                            const fpNum = rawList.filter(f => !isFindingTruePositive(f)).length;
+                            const fpNum = rawList.filter(isFindingFalsePositive).length;
+                            const reviewNum = rawList.filter(isFindingManualReview).length;
+                            const unvalidatedNum = rawList.filter(isFindingUnvalidated).length;
                             return (
                                 <div className="flex items-center gap-2 px-6 sm:px-10 py-3.5 bg-slate-50/60 dark:bg-black/40 border-b border-slate-200 dark:border-red-900/10 flex-wrap">
                                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 mr-1">Tampilkan:</span>
@@ -821,7 +829,27 @@ const ReportsPage = () => {
                                                 : 'bg-slate-200/80 dark:bg-slate-900 text-red-600 dark:text-red-400 hover:bg-red-950/40'
                                         }`}
                                     >
-                                        <AlertTriangle className="w-3 h-3" /> False Positive ({fpNum})
+                                        <AlertTriangle className="w-3 h-3" /> Ditolak AI / FP ({fpNum})
+                                    </button>
+                                    <button
+                                        onClick={() => setFindingsFilter('review')}
+                                        className={`px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
+                                            findingsFilter === 'review'
+                                                ? 'bg-amber-600 text-white shadow-md'
+                                                : 'bg-slate-200/80 dark:bg-slate-900 text-amber-600 dark:text-amber-400 hover:bg-amber-950/40'
+                                        }`}
+                                    >
+                                        <Brain className="w-3 h-3" /> Manual Review ({reviewNum})
+                                    </button>
+                                    <button
+                                        onClick={() => setFindingsFilter('unvalidated')}
+                                        className={`px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
+                                            findingsFilter === 'unvalidated'
+                                                ? 'bg-slate-700 text-white shadow-md'
+                                                : 'bg-slate-200/80 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-700/40'
+                                        }`}
+                                    >
+                                        <AlertTriangle className="w-3 h-3" /> Belum Final ({unvalidatedNum})
                                     </button>
                                 </div>
                             );
@@ -843,7 +871,9 @@ const ReportsPage = () => {
                                         const rawList = Array.isArray(selectedReport.findings) ? selectedReport.findings : [];
                                         const filtered = rawList.filter(f => {
                                             if (findingsFilter === 'tp') return isFindingTruePositive(f);
-                                            if (findingsFilter === 'fp') return !isFindingTruePositive(f);
+                                            if (findingsFilter === 'fp') return isFindingFalsePositive(f);
+                                            if (findingsFilter === 'review') return isFindingManualReview(f);
+                                            if (findingsFilter === 'unvalidated') return isFindingUnvalidated(f);
                                             return true;
                                         });
 
@@ -863,7 +893,13 @@ const ReportsPage = () => {
                                             return (
                                                 <tr>
                                                     <td colSpan="4" className="px-10 py-16 text-center opacity-60 font-black uppercase text-xs tracking-widest text-slate-500">
-                                                        Tidak ada temuan dengan status {findingsFilter === 'tp' ? 'True Positive' : 'False Positive'}.
+                                                        Tidak ada temuan dengan status {{
+                                                            all: 'semua status',
+                                                            tp: 'True Positive',
+                                                            fp: 'False Positive',
+                                                            review: 'Manual Review',
+                                                            unvalidated: 'Belum Final',
+                                                        }[findingsFilter] || findingsFilter}.
                                                     </td>
                                                 </tr>
                                             );
@@ -915,19 +951,42 @@ const ReportsPage = () => {
                                                     {/* Validation Verdict Badge (Dual-Engine AI-Brain + Random Forest) */}
                                                     {(() => {
                                                         const isTp = isFindingTruePositive(res);
+                                                        const isFp = isFindingFalsePositive(res);
+                                                        const aiState = getAiValidationState(res);
                                                         const confScore = getFindingConfidenceScore(res);
                                                         if (isTp) {
                                                             return (
                                                                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30 px-2.5 py-1 rounded-lg">
                                                                     <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                                                                    <span>True Positive ({confScore}%)</span>
+                                                                    <span>Terkonfirmasi / True Positive ({confScore}%)</span>
                                                                 </span>
                                                             );
-                                                        } else if (res.ai_brain_validation || res.rf_validation) {
+                                                        } else if (isFp) {
                                                             return (
                                                                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-500/30 px-2.5 py-1 rounded-lg">
                                                                     <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-400" />
-                                                                    <span>False Positive ({confScore}%)</span>
+                                                                    <span>Ditolak AI / False Positive ({confScore}%)</span>
+                                                                </span>
+                                                            );
+                                                        } else if (aiState === 'manual_review_required') {
+                                                            return (
+                                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/30 px-2.5 py-1 rounded-lg">
+                                                                    <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                                                    <span>Manual Review ({confScore}%)</span>
+                                                                </span>
+                                                            );
+                                                        } else if (aiState === 'validation_error') {
+                                                            return (
+                                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-500/30 px-2.5 py-1 rounded-lg">
+                                                                    <AlertTriangle className="w-3 h-3 text-orange-600 dark:text-orange-400" />
+                                                                    <span>Validation Error</span>
+                                                                </span>
+                                                            );
+                                                        } else if (aiState === 'unvalidated') {
+                                                            return (
+                                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-600"></span>
+                                                                    <span>Unvalidated</span>
                                                                 </span>
                                                             );
                                                         } else {
@@ -940,18 +999,14 @@ const ReportsPage = () => {
                                                         }
                                                     })()}
 
-                                                    {/* Random Forest Machine Learning Confidence Score */}
+                                                    {/* Random Forest Advisory Score (bukan validasi / bukan ground truth) */}
                                                     {res.rf_validation ? (
                                                         <span 
-                                                            className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-lg border ${
-                                                                res.rf_validation.predicted_class === 'Valid Finding'
-                                                                    ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30'
-                                                                    : 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-500/30'
-                                                            }`}
-                                                            title={`Random Forest: ${res.rf_validation.model_name || 'Active RF'} | P_RF: ${res.rf_validation.p_rf_pct}% | S_tool: ${res.rf_validation.s_tool} | CS: ${res.rf_validation.confidence_pct}%`}
+                                                            className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-lg border text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                                                            title={`Random Forest advisory: ${res.rf_validation.model_name || 'Active RF'} | P_RF: ${res.rf_validation.p_rf_pct}% | S_tool: ${res.rf_validation.s_tool} | Legacy composite CS: ${res.rf_validation.confidence_pct}%`}
                                                         >
                                                             <Cpu className="w-3 h-3 text-red-600" />
-                                                            <span>RF: {res.rf_validation.predicted_class === 'Valid Finding' ? 'Valid' : 'FP'} ({res.rf_validation.confidence_pct || res.confidence_score}%)</span>
+                                                            <span>RF advisory: p_rf {res.rf_validation.p_rf_pct ?? Math.round((res.rf_validation.p_rf || 0) * 100)}% (bukan validasi)</span>
                                                         </span>
                                                     ) : res.confidence_score ? (
                                                         <span 

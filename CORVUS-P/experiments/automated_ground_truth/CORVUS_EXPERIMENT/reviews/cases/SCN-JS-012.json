@@ -1,0 +1,26 @@
+{
+  "schema": "corvus-automated-ground-truth-blinded-case/1.0",
+  "scenario_id": "SCN-JS-012",
+  "application": "juice-shop",
+  "vulnerability_category": "Security Headers",
+  "target_endpoint": "/rest/admin/application-version",
+  "http_method": "GET",
+  "parameter": null,
+  "initial_application_state": "default seeded application with lab security level low (DVWA) / anonymous visitor (Juice Shop)",
+  "expected_state": "VULNERABLE",
+  "expected_design": "POSITIVE",
+  "oracle_type": "header_policy",
+  "required_evidence": [
+    "http_request",
+    "http_response_headers",
+    "http_response_body"
+  ],
+  "evidence": [],
+  "blinding": {
+    "oracle_label_hidden": true,
+    "scanner_results_hidden": true,
+    "corvus_results_hidden": true,
+    "random_forest_hidden": true
+  },
+  "oracle_result_present_for_audit": false
+}

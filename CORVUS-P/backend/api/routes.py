@@ -7,6 +7,7 @@ import backend.db.models as models
 import backend.db.database as database
 import backend.db.schemas as schemas
 from backend.core.orchestrator import Orchestrator
+from backend.core.ai_verdict import count_validation_states, count_verdicts
 from backend.core import auth
 from backend.core.limiter import limiter
 from backend.utils.security import SecurityValidator
@@ -338,36 +339,105 @@ def get_active_scan(db: Session = Depends(database.get_db), current_user: models
     ).order_by(models.Scan.created_at.desc()).first()
     return scan
 
+def _augment_summary_validation_states(summary: dict, findings: list) -> dict:
+    """Represent historical summaries with corrected validation-state counters.
+
+    The original historical summary is preserved verbatim under ``legacy_summary``;
+    nothing is deleted or rewritten in place. Manual Review is never counted as
+    ``validated_count`` in the corrected representation.
+    """
+    if not isinstance(summary, dict):
+        return summary
+    if "validated_confirmed" in summary and "validation_error" in summary:
+        return summary
+    states = count_validation_states(findings or [])
+    counts = count_verdicts(findings or [], threshold=70.0)
+    corrected = dict(summary)
+    corrected["legacy_summary"] = {
+        key: summary.get(key)
+        for key in (
+            "validated_count", "tp_count", "fp_count", "manual_review_count",
+            "unvalidated_count", "avg_confidence", "executive_summary",
+        )
+        if key in summary
+    }
+    corrected["summary_corrected"] = True
+    corrected["summary_schema_version"] = 2
+    corrected["validated_confirmed"] = states["validated_confirmed"]
+    corrected["validated_rejected"] = states["validated_rejected"]
+    corrected["manual_review_required"] = states["manual_review_required"]
+    corrected["unvalidated"] = states["unvalidated"]
+    corrected["validation_error"] = states["validation_error"]
+    corrected["validated_total"] = states["validated_total"]
+    corrected["validation_error_count"] = states["validation_error"]
+    # Corrected legacy keys: validated_count only counts final AI decisions.
+    # RF predictions/composite scores never contribute to TP/FP counts.
+    corrected["validated_count"] = states["validated_total"]
+    corrected["tp_count"] = counts["tp"]
+    corrected["fp_count"] = counts["fp"]
+    corrected["manual_review_count"] = counts["manual"]
+    # Legacy unvalidated_count covers every finding without a final AI verdict
+    # (unvalidated + validation_error), so manual_review_count + unvalidated_count
+    # equals total_findings. The granular states remain in ``unvalidated`` and
+    # ``validation_error``.
+    corrected["unvalidated_count"] = counts["unvalidated"]
+    corrected["validation_error_count"] = states["validation_error"]
+    return corrected
+
+
 def ensure_ai_summary(scan: models.Scan) -> dict:
     """Memastikan ai_summary selalu ada di objek scan, termasuk untuk histori lama."""
-    if getattr(scan, "ai_summary", None):
-        return scan.ai_summary
-    if scan.tool_outputs and isinstance(scan.tool_outputs, dict) and "ai_brain_summary" in scan.tool_outputs:
-        return scan.tool_outputs["ai_brain_summary"]
-    
+    existing = getattr(scan, "ai_summary", None)
+    if not existing and scan.tool_outputs and isinstance(scan.tool_outputs, dict):
+        existing = scan.tool_outputs.get("ai_brain_summary")
+    if existing:
+        return _augment_summary_validation_states(existing, scan.findings or [])
+
     findings = scan.findings or []
     validated_findings = [f for f in findings if f.get("ai_brain_validation") or f.get("ai_validation")]
-    val_count = len(validated_findings)
-    tp_count = sum(1 for f in findings if (
-        (f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("is_valid") is True
-        or f.get("ai_brain_valid") is True
-        or (f.get("rf_validation") or {}).get("predicted_class") == "Valid Finding"
-        or float(f.get("confidence_score") or 0.0) >= 70.0
-    ))
-    fp_count = max(0, len(findings) - tp_count)
+    ai_reviewed_count = len(validated_findings)
+    counts = count_verdicts(findings, threshold=70.0)
+    states = count_validation_states(findings)
+    tp_count = counts["tp"]
+    fp_count = counts["fp"]
+    manual_count = counts["manual"]
+    unvalidated_count = counts["unvalidated"]
     avg_conf = (
-        sum((f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("confidence_score", 0.85) for f in validated_findings) / val_count
-    ) if val_count > 0 else 0.0
-    
+        sum((f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("confidence_score", 0.85) for f in validated_findings) / ai_reviewed_count
+    ) if ai_reviewed_count > 0 else 0.0
+
     summary = {
         "title": "AI-BRAIN SECURITY ANALYST",
         "subtitle": "Autonomous verification & False Positive elimination engine",
+        "summary_schema_version": 2,
         "total_findings": len(findings),
-        "validated_count": val_count,
+        "validated_confirmed": states["validated_confirmed"],
+        "validated_rejected": states["validated_rejected"],
+        "manual_review_required": states["manual_review_required"],
+        "unvalidated": states["unvalidated"],
+        "validation_error": states["validation_error"],
+        "validated_total": states["validated_total"],
+        # Legacy keys: validated_count excludes Manual Review.
+        "validated_count": states["validated_total"],
         "tp_count": tp_count,
         "fp_count": fp_count,
+        "manual_review_count": manual_count,
+        "unvalidated_count": unvalidated_count,
+        "validation_error_count": states["validation_error"],
         "avg_confidence": round(avg_conf, 4),
-        "executive_summary": f"Audit riwayat mencakup {len(findings)} temuan dengan {tp_count} True Positive dan {fp_count} False Positive terverifikasi AI-BRAIN." if len(findings) > 0 else "Audit selesai. Tidak ada kerentanan terdeteksi pada target.",
+        "avg_ai_confidence": round(avg_conf, 4),
+        "ai_reviewed_count": ai_reviewed_count,
+        "ground_truth_note": (
+            "Scanner findings, AI-assisted triage, RF predictions, and Manual Review "
+            "queue entries are not independently verified ground truth."
+        ),
+        "executive_summary": (
+            f"Audit riwayat mencakup {len(findings)} temuan scanner: "
+            f"{states['validated_confirmed']} validated_confirmed, {states['validated_rejected']} validated_rejected, "
+            f"{states['manual_review_required']} manual_review_required, {states['unvalidated']} unvalidated, "
+            f"{states['validation_error']} validation_error. Status ini bukan ground truth manual."
+            if len(findings) > 0 else "Audit selesai. Tidak ada kerentanan terdeteksi pada target."
+        ),
         "timestamp": scan.created_at.isoformat() if scan.created_at else None
     }
     return summary

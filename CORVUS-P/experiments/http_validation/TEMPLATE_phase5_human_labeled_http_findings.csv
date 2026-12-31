@@ -1,0 +1,1 @@
+record_id,finding_id,source_dataset,source_reference,source_license,vulnerability_type,endpoint_context,request_evidence,response_evidence,evidence_reference,validation_method,reviewer_a_label,reviewer_b_label,adjudication_label,split_group,dataset_version,provenance_status

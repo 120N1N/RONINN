@@ -1,0 +1,81 @@
+{
+  "schema": "phase5-http-dataset-inventory/1.0",
+  "generated_at": "2026-12-30",
+  "status": "NOT_AVAILABLE",
+  "metrics": null,
+  "counts": {
+    "HISTORICAL_REAL_EVIDENCE": 0,
+    "PUBLIC_LICENSED_DATASET": 0,
+    "AUTHORIZED_LAB_BENCHMARK": 0,
+    "SYNTHETIC": 0,
+    "total_labelled_rows": 0
+  },
+  "files": {
+    "schema_doc": {
+      "path": "experiments/http_validation/PHASE5_DATASET_SCHEMA.md",
+      "sha256": "4851A87D4ACCC4883ECE75C183D2949FF62BA5AA7D7AA72F579FF05F8C0A8722"
+    },
+    "phase5_template": {
+      "path": "experiments/http_validation/TEMPLATE_phase5_human_labeled_http_findings.csv",
+      "sha256": "6FC098BB87E6BE3A5A9F19B71CED74C1C0061822F29B3BEED2E0A15AA916EEC0",
+      "columns": 17,
+      "data_rows": 0
+    },
+    "legacy_template": {
+      "path": "experiments/http_validation/TEMPLATE_human_labeled_http_findings.csv",
+      "sha256": "3C94175F184F95FDA588259E611C2526443219369C2BDB20EF97EFBA070838FB",
+      "columns": 14,
+      "data_rows": 0
+    },
+    "dataset_file": {
+      "path": "experiments/http_validation/human_labeled_http_findings.csv",
+      "exists": false
+    },
+    "validator": {
+      "path": "scripts/validate_http_dataset_phase5.py",
+      "sha256": "8A8769186880472B39F6C3A29B2DD564EE5999CBF7583722C4F459371637AB09"
+    },
+    "evaluator": {
+      "path": "scripts/evaluate_http_validation_experiment.py",
+      "sha256": "1ADF9808E2B1CF2F7DF3409EFBFCE0F54AF47A7E5D1E8222FAD36DB5F4FBDD5C"
+    }
+  },
+  "validator_run": {
+    "exit_code": 0,
+    "result": {
+      "schema": "phase5-http-dataset-validator/1.0",
+      "dataset_path": "D:\\folsrc\\RONINN\\CORVUS-P\\experiments\\http_validation\\human_labeled_http_findings.csv",
+      "dataset_exists": false,
+      "status": "NOT_AVAILABLE",
+      "metrics": null,
+      "row_count": 0,
+      "errors": [],
+      "warnings": [
+        "Dataset file does not exist; Phase 10 remains NOT_AVAILABLE."
+      ],
+      "dataset_sha256": null,
+      "category_counts": {}
+    }
+  },
+  "evaluator_run": {
+    "exit_code": 2,
+    "result": {
+      "status": "NOT_AVAILABLE",
+      "reason": "human_labeled_dataset_file_not_found",
+      "dataset_path": "D:\\folsrc\\RONINN\\CORVUS-P\\experiments\\http_validation\\human_labeled_http_findings.csv",
+      "metrics": null
+    }
+  },
+  "gates": {
+    "evidence_based_labels": false,
+    "provenance_and_license_documented": false,
+    "no_duplicate_or_cross_split_leakage": true,
+    "reproducible_dataset": false
+  },
+  "rf_role": "ADVISORY_ONLY",
+  "non_claims": [
+    "The 44 live v7 findings are not human-labeled and lack raw HTTP request/response evidence; they cannot serve as ground truth.",
+    "No synthetic rows are included; SYNTHETIC data is never real-world ground truth.",
+    "Phase 10 metrics remain NOT_AVAILABLE / null."
+  ]
+}

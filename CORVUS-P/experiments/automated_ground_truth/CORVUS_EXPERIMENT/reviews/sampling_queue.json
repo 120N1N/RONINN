@@ -1,0 +1,1510 @@
+{
+  "schema": "corvus-automated-ground-truth-review-queue/1.0",
+  "generated_at": "2026-12-31T02:40:44.346974+00:00",
+  "seed": "corvus-agt-review-v1",
+  "sample_fraction": 0.1,
+  "count": 100,
+  "items": [
+    {
+      "scenario_id": "SCN-DVWA-001",
+      "application": "dvwa",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-002",
+      "application": "dvwa",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-003",
+      "application": "dvwa",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-004",
+      "application": "dvwa",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-005",
+      "application": "dvwa",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-006",
+      "application": "dvwa",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-007",
+      "application": "dvwa",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-008",
+      "application": "dvwa",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-009",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-010",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-011",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-012",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-013",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-014",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-015",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-016",
+      "application": "dvwa",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-017",
+      "application": "dvwa",
+      "vulnerability_category": "Directory Listing",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-018",
+      "application": "dvwa",
+      "vulnerability_category": "Directory Listing",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-019",
+      "application": "dvwa",
+      "vulnerability_category": "Directory Listing",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-020",
+      "application": "dvwa",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-021",
+      "application": "dvwa",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-022",
+      "application": "dvwa",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-023",
+      "application": "dvwa",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-024",
+      "application": "dvwa",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-025",
+      "application": "dvwa",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-026",
+      "application": "dvwa",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-027",
+      "application": "dvwa",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-028",
+      "application": "dvwa",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-029",
+      "application": "dvwa",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-030",
+      "application": "dvwa",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-031",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-032",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-033",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-034",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-035",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-036",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-037",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-038",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-039",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-040",
+      "application": "dvwa",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-041",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-042",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-043",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-044",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-045",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-046",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-047",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-048",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-049",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-DVWA-050",
+      "application": "dvwa",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-001",
+      "application": "juice-shop",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-002",
+      "application": "juice-shop",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-003",
+      "application": "juice-shop",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-004",
+      "application": "juice-shop",
+      "vulnerability_category": "SQL Injection",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-005",
+      "application": "juice-shop",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-006",
+      "application": "juice-shop",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-007",
+      "application": "juice-shop",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-008",
+      "application": "juice-shop",
+      "vulnerability_category": "Cross-Site Scripting",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-009",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-010",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-011",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-012",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-013",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-014",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-015",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-016",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Headers",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-017",
+      "application": "juice-shop",
+      "vulnerability_category": "Directory Listing",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-018",
+      "application": "juice-shop",
+      "vulnerability_category": "Directory Listing",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-019",
+      "application": "juice-shop",
+      "vulnerability_category": "Directory Listing",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-020",
+      "application": "juice-shop",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-021",
+      "application": "juice-shop",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-022",
+      "application": "juice-shop",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-023",
+      "application": "juice-shop",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-024",
+      "application": "juice-shop",
+      "vulnerability_category": "Exposed Files",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-025",
+      "application": "juice-shop",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-026",
+      "application": "juice-shop",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-027",
+      "application": "juice-shop",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-028",
+      "application": "juice-shop",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-029",
+      "application": "juice-shop",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-030",
+      "application": "juice-shop",
+      "vulnerability_category": "Authentication",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-031",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-032",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-033",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-034",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-035",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-036",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-037",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-038",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-039",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-040",
+      "application": "juice-shop",
+      "vulnerability_category": "Access Control",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-041",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-042",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-043",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-044",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-045",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-046",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-047",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-048",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-049",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    },
+    {
+      "scenario_id": "SCN-JS-050",
+      "application": "juice-shop",
+      "vulnerability_category": "Security Misconfiguration",
+      "reasons": [
+        "ORACLE_NOT_RUN"
+      ],
+      "oracle_label": null,
+      "oracle_status": null,
+      "review_state": "PENDING",
+      "required_human_reviewers": [
+        "reviewer_a",
+        "reviewer_b"
+      ]
+    }
+  ],
+  "note": "Queue entries are pending until explicit human reviewer decisions are submitted. The harness never auto-fills reviewer decisions and never uses AI reviewers."
+}

@@ -4,10 +4,11 @@ import { Link } from 'react-router-dom';
 import { X, Brain, Sparkles, ShieldCheck, Cpu } from 'lucide-react';
 import logo from '../assets/logo.png';
 import AIBrainValidationCard from './AIBrainValidationCard';
+import EvidenceViewer from './EvidenceViewer';
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
-const VulnDetailModal = ({ finding, onClose }) => {
+const VulnDetailModal = ({ finding, onClose, scanId = null }) => {
     const [keys, setKeys] = useState([]);
     const [selectedKeyId, setSelectedKeyId] = useState("");
     const [action, setAction] = useState("analyze_all");
@@ -59,6 +60,34 @@ const VulnDetailModal = ({ finding, onClose }) => {
     }, [finding]);
 
     if (!finding) return null;
+
+    const observedEvidence = (finding.observed_evidence && typeof finding.observed_evidence === 'object') ? finding.observed_evidence : {};
+    const evidenceChecklist = [
+        ['raw_request_present', 'Raw request'],
+        ['raw_response_body_present', 'Response body'],
+        ['raw_response_headers_present', 'Response headers'],
+        ['set_cookie_present', 'Set-Cookie'],
+        ['soft_404_baseline_present', 'Soft-404 baseline'],
+    ];
+    const evidencePresent = evidenceChecklist.filter(([key]) => observedEvidence[key]).length;
+    const formatEvidence = (value) => {
+        if (value === null || value === undefined || value === '') return '';
+        const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+        return text.length > 1500 ? `${text.slice(0, 1500)}\n...[truncated]` : text;
+    };
+    const rawEvidenceEntries = [
+        ['Raw Request (redacted)', formatEvidence(finding.raw_request)],
+        ['Raw Response / Body (redacted)', formatEvidence(finding.raw_response || finding.raw_response_body)],
+        ['Response Headers (redacted)', formatEvidence(finding.response_headers || finding.raw_response_headers)],
+        ['Set-Cookie (redacted)', formatEvidence(finding.set_cookie)],
+        ['Soft-404 Baseline', formatEvidence(finding.soft_404_baseline || finding.baseline)],
+        ['Raw Tool Output (redacted)', formatEvidence(finding.raw_tool_output || finding.raw)],
+    ].filter(([, value]) => value);
+    const rawScannerRef = (finding.raw_scanner_reference && typeof finding.raw_scanner_reference === 'object') ? finding.raw_scanner_reference : null;
+    const manualHistory = Array.isArray(finding.manual_review_history)
+        ? finding.manual_review_history
+        : (finding.manual_review ? [finding.manual_review] : []);
+    const hasManualFields = finding.manual_label || finding.manual_notes || finding.reviewer || finding.reviewed_at;
 
     const handleLlmAnalyze = async () => {
         setLoading(true);
@@ -190,55 +219,187 @@ const VulnDetailModal = ({ finding, onClose }) => {
                     </div>
                 </div>
 
-                {/* Pre-computed AI-Brain Validation Card */}
-                {(finding.ai_brain_validation || finding.ai_brain_status) && (
+                {/* Pre-computed AI-Brain & Evidence Validation Card */}
+                {(finding.ai_brain_validation || finding.ai_brain_status || finding.validation_status) && (
                     <div className="border-b border-slate-200 dark:border-red-900/10 pb-8 mb-8">
                         <AIBrainValidationCard finding={finding} />
                     </div>
                 )}
 
-                {/* Random Forest & Composite Confidence Score Card */}
+                {/* Evidence Completeness, Scanner Origin, Raw Evidence, Duplicate Relationship */}
+                <div className="border-b border-slate-200 dark:border-red-900/10 pb-8 mb-8 space-y-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                                Evidence & Provenance
+                            </h4>
+                            <p className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
+                                Kelengkapan bukti, asal scanner, bukti mentah teredaksi, relasi duplikat & riwayat tinjauan
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700">
+                                Evidence {evidencePresent}/{evidenceChecklist.length}
+                            </span>
+                            <span className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700">
+                                {finding.evidence_provenance || 'UNKNOWN'}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[11px]">
+                        <div className="bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
+                            <div className="text-[9px] font-black uppercase tracking-wider text-slate-500">Kelengkapan Bukti</div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                {evidenceChecklist.map(([key, label]) => (
+                                    <div key={key} className="flex items-center gap-2 font-mono text-[10px]">
+                                        <span className={observedEvidence[key] ? 'text-emerald-600' : 'text-slate-400'}>{observedEvidence[key] ? '✓' : '✗'}</span>
+                                        <span className={observedEvidence[key] ? 'text-slate-800 dark:text-slate-200 font-bold' : 'text-slate-500'}>
+                                            {label}: {observedEvidence[key] ? 'ADA' : 'MISSING'}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                            {Array.isArray(finding.missing_evidence) && finding.missing_evidence.length > 0 && (
+                                <div className="text-[10px] text-amber-700 dark:text-amber-400 font-mono pt-1">
+                                    Missing: {finding.missing_evidence.join(', ')}
+                                </div>
+                            )}
+                            {Array.isArray(finding.validation_rules) && finding.validation_rules.length > 0 && (
+                                <div className="text-[10px] text-slate-500 font-mono">
+                                    Rules: {finding.validation_rules.join(', ')}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
+                            <div className="text-[9px] font-black uppercase tracking-wider text-slate-500">Asal Scanner</div>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px] text-slate-700 dark:text-slate-300">
+                                <span className="text-slate-500">source</span><span className="truncate">{finding.source || finding.source_tool || '-'}</span>
+                                <span className="text-slate-500">tools_detected</span><span className="truncate">{Array.isArray(finding.tools_detected) ? finding.tools_detected.join(', ') : (finding.tools_detected || '-')}</span>
+                                <span className="text-slate-500">source_tool</span><span>{finding.source_tool || '-'}</span>
+                                <span className="text-slate-500">adapter_version</span><span>{finding.adapter_version || '-'}</span>
+                                <span className="text-slate-500">parsing_status</span><span>{finding.parsing_status || '-'}</span>
+                                <span className="text-slate-500">evidence_source</span><span className="truncate">{finding.evidence_source || '-'}</span>
+                                <span className="text-slate-500">reconciliation</span><span>{finding.reconciliation_status || finding.normalization_status || '-'}</span>
+                                {rawScannerRef && (
+                                    <><span className="text-slate-300/70">raw_ref</span><span className="truncate">{`${rawScannerRef.tool || '-'} records=${rawScannerRef.record_count ?? '-'} dup=${(rawScannerRef.duplicate_record_indices || []).join(',') || '-'}`}</span></>
+                                )}
+                            </div>
+                            {finding.caido_evidence_is_placeholder && (
+                                <div className="text-[10px] text-amber-700 dark:text-amber-400 font-bold">
+                                    ⚠ Profil Caido bertipe placeholder — bukan telemetry aktual.
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[11px]">
+                        <div className="bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
+                            <div className="text-[9px] font-black uppercase tracking-wider text-slate-500">Relasi Duplikat & Korelasi</div>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px] text-slate-700 dark:text-slate-300">
+                                <span className="text-slate-500">finding_id</span><span>{finding.id || '-'}</span>
+                                <span className="text-slate-500">dedup_status</span><span>{finding.deduplication_status || 'UNIQUE'}</span>
+                                <span className="text-slate-500">duplicate_candidate</span><span>{finding.duplicate_candidate ? 'YA (kandidat lintas-scan, bukan duplikat terkonfirmasi)' : 'tidak'}</span>
+                                <span className="text-slate-500">duplicate_group</span><span>{finding.duplicate_group_id || '-'} (size {finding.duplicate_group_size ?? 1})</span>
+                                <span className="text-slate-500">canonical_finding_id</span><span>{finding.canonical_finding_id || '-'}</span>
+                                <span className="text-slate-500">duplicate_source_ids</span><span className="truncate">{Array.isArray(finding.duplicate_source_ids) && finding.duplicate_source_ids.length ? finding.duplicate_source_ids.join(', ') : '-'}</span>
+                                <span className="text-slate-500">correlation_group</span><span className="truncate">{finding.correlation_group || '-'}</span>
+                                <span className="text-slate-500">related_finding_ids</span><span className="truncate">{Array.isArray(finding.related_finding_ids) && finding.related_finding_ids.length ? finding.related_finding_ids.join(', ') : '-'}</span>
+                            </div>
+                        </div>
+
+                        <div className="bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2">
+                            <div className="text-[9px] font-black uppercase tracking-wider text-slate-500">Riwayat Tinjauan Manual & AI-BRAIN</div>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[10px] text-slate-700 dark:text-slate-300">
+                                <span className="text-slate-500">ai_brain_status</span><span className="truncate">{finding.ai_brain_status || '-'}</span>
+                                <span className="text-slate-500">ai_brain_attempts</span><span>{finding.ai_brain_attempts ?? '-'}</span>
+                                <span className="text-slate-500">ai_error_type</span><span>{finding.ai_brain_error_type || '-'}</span>
+                                <span className="text-slate-500">ai_verdict</span><span>{finding.ai_brain_verdict || '-'}</span>
+                                <span className="text-slate-500">manual_state</span><span>{hasManualFields ? `${finding.manual_label || 'UNLABELED'}${finding.reviewer ? ` · ${finding.reviewer}` : ''}` : 'belum ada label manual'}</span>
+                                <span className="text-slate-500">reviewed_at</span><span>{finding.reviewed_at || '-'}</span>
+                            </div>
+                            {hasManualFields && finding.manual_notes && (
+                                <div className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">Catatan: {finding.manual_notes}</div>
+                            )}
+                            {manualHistory.length > 0 && (
+                                <div className="space-y-1">
+                                    {manualHistory.slice(-5).map((entry, idx) => (
+                                        <div key={idx} className="text-[10px] font-mono text-slate-600 dark:text-slate-400">
+                                            • {typeof entry === 'string' ? entry : JSON.stringify(entry)}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {finding.ai_brain_status && !finding.manual_label && manualHistory.length === 0 && (
+                                <div className="text-[10px] text-slate-500 italic">Belum ada riwayat peninjauan manusia yang tercatat.</div>
+                            )}
+                        </div>
+                    </div>
+
+                    {rawEvidenceEntries.length > 0 ? (
+                        <div className="space-y-2">
+                            <div className="text-[9px] font-black uppercase tracking-wider text-slate-500">Bukti Mentah (teredaksi otomatis)</div>
+                            {rawEvidenceEntries.map(([label, value]) => (
+                                <details key={label} className="bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
+                                    <summary className="cursor-pointer text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">{label}</summary>
+                                    <pre className="mt-2 text-[10px] font-mono text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-all">{value}</pre>
+                                </details>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-[10px] font-mono text-slate-500 bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
+                            MISSING: tidak ada bukti mentah (raw request/response/headers) yang tersimpan untuk temuan ini.
+                        </div>
+                    )}
+                </div>
+
+                {/* Evidence Engine Viewer: immutable raw storage, completeness, independent review */}
+                <EvidenceViewer finding={finding} scanId={scanId} />
+
+                {/* Random Forest Advisory Card (ADVISORY_ONLY, not HTTP validation) */}
                 {finding.rf_validation && (
                     <div className="border-b border-slate-200 dark:border-red-900/10 pb-8 mb-8">
                         <div className="corvus-card p-6 rounded-3xl space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2.5 rounded-2xl bg-red-600/10 text-red-600 border border-red-600/20">
+                                    <div className="p-2.5 rounded-2xl bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-400/20">
                                         <Cpu className="w-5 h-5" />
                                     </div>
                                     <div>
                                         <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                                            Random Forest Machine Learning Analysis
+                                            Random Forest Advisory (ADVISORY_ONLY)
                                         </h4>
                                         <p className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
-                                            Model: {finding.rf_validation.model_name || "Active Random Forest"}
+                                            Model: {finding.rf_validation.model_name || "Active Random Forest"} · bukan validasi HTTP / bukan ground truth
                                         </p>
                                     </div>
                                 </div>
-                                <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border self-start sm:self-auto ${
-                                    finding.rf_validation.predicted_class === 'Valid Finding'
-                                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30'
-                                        : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/30'
-                                }`}>
-                                    {finding.rf_validation.predicted_class} ({finding.rf_validation.confidence_pct || finding.confidence_score}%)
+                                <span className="px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border self-start sm:self-auto bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700">
+                                    {finding.rf_validation.advisory_status || 'ADVISORY_ONLY'} · {finding.rf_validation.advisory_label || 'RF_ADVISORY'}
                                 </span>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-center">
                                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800">
-                                    <div className="text-[9px] font-bold text-slate-500 uppercase">P_RF (Probabilitas RF)</div>
+                                    <div className="text-[9px] font-bold text-slate-500 uppercase">P_RF (Probabilitas kelas 1)</div>
                                     <div className="text-base font-black text-slate-900 dark:text-white font-mono mt-1">{finding.rf_validation.p_rf_pct}%</div>
                                 </div>
                                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800">
-                                    <div className="text-[9px] font-bold text-slate-500 uppercase">S_tool (Konsensus Tools)</div>
-                                    <div className="text-base font-black text-slate-900 dark:text-white font-mono mt-1">{finding.rf_validation.s_tool}</div>
+                                    <div className="text-[9px] font-bold text-slate-500 uppercase">Raw Model Prediction</div>
+                                    <div className="text-base font-black text-slate-900 dark:text-white font-mono mt-1">{finding.rf_validation.raw_model_prediction ?? 'N/A'}</div>
                                 </div>
                                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800">
-                                    <div className="text-[9px] font-bold text-slate-500 uppercase">V_DOM (Validasi DOM)</div>
-                                    <div className="text-base font-black text-slate-900 dark:text-white font-mono mt-1">{finding.rf_validation.v_dom === 1 ? 'Confirmed (1)' : 'N/A (0)'}</div>
+                                    <div className="text-[9px] font-bold text-slate-500 uppercase">Model Confidence</div>
+                                    <div className="text-base font-black text-slate-900 dark:text-white font-mono mt-1">{finding.rf_validation.model_confidence !== undefined ? `${Math.round((finding.rf_validation.model_confidence || 0) * 100)}%` : 'N/A'}</div>
+                                </div>
+                                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-slate-800">
+                                    <div className="text-[9px] font-bold text-slate-500 uppercase">Evidence Validation</div>
+                                    <div className="text-base font-black text-slate-900 dark:text-white font-mono mt-1">{finding.rf_validation.evidence_validation_status || finding.validation_status || 'UNVALIDATED'}</div>
                                 </div>
                             </div>
                             <div className="text-[10px] text-slate-500 font-mono italic">
-                                Rumus Bab 4: CS = (0.50 × P_RF) + (0.30 × S_tool) + (0.20 × V_DOM) = <strong className="text-red-600 dark:text-red-400">{finding.rf_validation.confidence_pct || finding.confidence_score}%</strong>
+                                Legacy composite diagnostic (tidak dipakai untuk validasi): {finding.rf_validation.confidence_pct ?? finding.confidence_score}% · S_tool {finding.rf_validation.s_tool} · V_DOM {finding.rf_validation.v_dom}.
+                                {finding.rf_validation.domain_note ? ` ${finding.rf_validation.domain_note}` : ' Model dilatih pada label kode sumber DiverseVul, bukan temuan HTTP.'}
                             </div>
                         </div>
                     </div>

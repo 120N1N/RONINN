@@ -1,0 +1,27 @@
+{
+  "schema": "corvus-automated-ground-truth-blinded-case/1.0",
+  "scenario_id": "SCN-JS-031",
+  "application": "juice-shop",
+  "vulnerability_category": "Access Control",
+  "target_endpoint": "/api/Users",
+  "http_method": "GET",
+  "parameter": null,
+  "initial_application_state": "Juice Shop lab accounts configured via environment; admin and customer sessions",
+  "expected_state": "VULNERABLE",
+  "expected_design": "POSITIVE",
+  "oracle_type": "access_control_pair",
+  "required_evidence": [
+    "http_request",
+    "http_response_headers",
+    "http_response_body",
+    "paired_access_control_context"
+  ],
+  "evidence": [],
+  "blinding": {
+    "oracle_label_hidden": true,
+    "scanner_results_hidden": true,
+    "corvus_results_hidden": true,
+    "random_forest_hidden": true
+  },
+  "oracle_result_present_for_audit": false
+}

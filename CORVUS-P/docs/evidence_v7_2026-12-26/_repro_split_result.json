@@ -1,0 +1,28 @@
+{
+  "raw_rows": 330492,
+  "positives": 18945,
+  "read_seconds": 6.69,
+  "categories": 626,
+  "train_shape_gen": [
+    264393,
+    15
+  ],
+  "test_shape_gen": [
+    66099,
+    15
+  ],
+  "train_shape_saved": [
+    264393,
+    15
+  ],
+  "test_shape_saved": [
+    66099,
+    15
+  ],
+  "train_equal": true,
+  "test_equal": true,
+  "train_labels_equal": true,
+  "test_labels_equal": true,
+  "train_cat_equal": true,
+  "test_cat_equal": true
+}

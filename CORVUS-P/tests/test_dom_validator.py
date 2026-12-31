@@ -79,3 +79,13 @@ def test_no_reflection_scores_zero(base_url):
 
 def test_js_dialog_execution_scores_one(base_url):
     assert DOMValidator.validate_xss(f"{base_url}/dialog", DIALOG_PAYLOAD) == 1.0
+
+
+def test_detail_reports_playwright_engine(base_url):
+    detail = DOMValidator.validate_xss_detail(f"{base_url}/unescaped", "<b>probe</b>")
+    assert detail["score"] == 1.0
+    assert detail["state"] == "unescaped"
+    assert detail["engine"] == "playwright-chromium"
+    assert detail["browser_version"]
+    assert detail["error"] is None
+    assert detail["duration_ms"] >= 0

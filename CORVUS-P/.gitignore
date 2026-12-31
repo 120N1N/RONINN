@@ -49,3 +49,5 @@ Thumbs.db
 
 # Binaries
 *.exe
+
+evidence_store/

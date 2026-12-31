@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import os
 from backend.config import settings
-from backend.api import routes, websocket, health, llm, preprocess, train, integrations
+from backend.api import routes, websocket, health, llm, preprocess, train, integrations, evidence
 from backend.db.database import engine, Base
 import logging
 from logging.handlers import RotatingFileHandler
@@ -167,6 +167,7 @@ app.include_router(llm.router, prefix="/api", tags=["llm"])
 app.include_router(preprocess.router, prefix="/api", tags=["ml"])
 app.include_router(train.router, prefix="/api", tags=["ml"])
 app.include_router(integrations.router, prefix="/api", tags=["integrations"])
+app.include_router(evidence.router, prefix="/api", tags=["evidence"])
 app.include_router(health.router, prefix="/api", tags=["system"])
 app.include_router(websocket.router, prefix="/api", tags=["realtime"])
 

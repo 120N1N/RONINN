@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { isFindingTruePositive, getFindingConfidenceScore } from '../utils/findingHelper';
+import { isFindingTruePositive, isFindingFalsePositive, getAiValidationState, getFindingConfidenceScore } from '../utils/findingHelper';
 
 const ToolResultBreakdown = ({ findings, caidoProfile }) => {
   // Kelompokkan temuan berdasarkan source tool
@@ -82,8 +82,10 @@ const ToolResultBreakdown = ({ findings, caidoProfile }) => {
   // Hitung AI-BRAIN & Random Forest validation stats
   const getAIValidationStats = (findings) => {
     const tp = findings.filter(isFindingTruePositive).length;
-    const fp = findings.filter(f => !isFindingTruePositive(f)).length;
-    return { total: findings.length, tp, fp };
+    const fp = findings.filter(isFindingFalsePositive).length;
+    const review = findings.filter(f => getAiValidationState(f) === 'manual_review_required').length;
+    const error = findings.filter(f => getAiValidationState(f) === 'validation_error').length;
+    return { total: findings.length, tp, fp, review, error };
   };
 
   return (
@@ -190,9 +192,11 @@ const ToolSummaryCard = ({ config, totalFindings, totalVulns, subdomains, severi
       {/* AI-BRAIN Stats (jika ada) */}
       {aiStats.total > 0 && (
         <div className="ai-stats-mini">
-          <span className="ai-badge">🧠 AI-BRAIN: {aiStats.total} tervalidasi</span>
-          <span className="tp-badge">✅ {aiStats.tp} TP</span>
-          <span className="fp-badge">❌ {aiStats.fp} FP</span>
+          <span className="ai-badge">AI-BRAIN: {aiStats.total} temuan</span>
+          <span className="tp-badge">{aiStats.tp} terkonfirmasi</span>
+          <span className="fp-badge">{aiStats.fp} ditolak AI</span>
+          <span className="ai-badge">{aiStats.review} manual review</span>
+          {aiStats.error > 0 && <span className="ai-badge">{aiStats.error} validation error</span>}
         </div>
       )}
 
@@ -264,9 +268,14 @@ const ToolDetailSection = ({ config, findings, caidoProfile }) => {
             <tbody>
               {findings.map((finding, index) => {
                 const isTp = isFindingTruePositive(finding);
+                const isFp = isFindingFalsePositive(finding);
+                const aiState = getAiValidationState(finding);
                 const confScore = getFindingConfidenceScore(finding);
+                const needsReview = aiState === 'manual_review_required';
+                const isError = aiState === 'validation_error';
+                const isUnvalidated = aiState === 'unvalidated';
                 return (
-                <tr key={index} className={!isTp ? 'row-false-positive' : ''}>
+                <tr key={index} className={isFp ? 'row-false-positive' : ''}>
                   <td>{index + 1}</td>
                   <td>
                     <strong>{finding.type || 'Unknown'}</strong>
@@ -279,9 +288,17 @@ const ToolDetailSection = ({ config, findings, caidoProfile }) => {
                   <td className="endpoint-cell">{finding.endpoint || 'N/A'}</td>
                   <td>
                     {isTp ? (
-                      <span className="ai-badge-valid">✅ TP</span>
+                      <span className="ai-badge-valid">TP</span>
+                    ) : isFp ? (
+                      <span className="ai-badge-invalid">Ditolak AI</span>
+                    ) : needsReview ? (
+                      <span className="ai-badge">Manual Review</span>
+                    ) : isError ? (
+                      <span className="ai-badge">Validation Error</span>
+                    ) : isUnvalidated ? (
+                      <span className="ai-badge">Unvalidated</span>
                     ) : (
-                      <span className="ai-badge-invalid">❌ FP</span>
+                      <span className="ai-badge">-</span>
                     )}
                   </td>
                   <td>

@@ -23,6 +23,11 @@ from backend.core.memory import MemoryController
 from backend.utils.parser import Parser
 from backend.core.ai_brain_advisor import AIBrainAdvisor
 from backend.core.ai_brain import AIBrainValidator
+from backend.core.ai_verdict import (
+    classify_llm_verdict,
+    count_validation_states,
+    count_verdicts,
+)
 import json
 
 class Orchestrator:
@@ -308,20 +313,59 @@ class Orchestrator:
                 try:
                     # --- Nuclei: template & CVE matching ---
                     if "nuclei" not in missing_tools:
-                        emit_log(f"    [nuclei] Running Nuclei security templates on {base_url}...")
-                        nuclei_out = Executor.run(["nuclei", "-u", base_url, "-j", "-disable-update-check"], scan_id=scan_id, tool_name="nuclei")
-                        nuclei_findings = Parser.parse_nuclei(nuclei_out) if nuclei_out else []
-                        if nuclei_findings:
-                            raw_findings.extend(nuclei_findings)
-                            sync_findings(raw_findings)
-                            emit_log(f"    [nuclei] [!] Found {len(nuclei_findings)} potential vulnerabilities!")
+                        import glob as _glob
+                        template_dirs = [
+                            os.path.join(os.path.expanduser("~"), "nuclei-templates"),
+                            "/root/nuclei-templates",
+                            "/usr/local/share/nuclei-templates",
+                        ]
+
+                        def _find_nuclei_template():
+                            for d in template_dirs:
+                                for path in _glob.glob(os.path.join(d, "**", "*.yaml"), recursive=True):
+                                    return path
+                            return None
+
+                        if not _find_nuclei_template():
+                            emit_log("    [nuclei] No template directory found; trying a one-time bounded template update (60s).")
+                            try:
+                                Executor.run(["nuclei", "-update-templates"], timeout=60, scan_id=scan_id, tool_name="nuclei_update")
+                            except Exception as nuc_upd_err:
+                                emit_log(f"    [nuclei] Template update unavailable: {nuc_upd_err}")
+
+                        if _find_nuclei_template():
+                            emit_log(f"    [nuclei] Running Nuclei security templates on {base_url}...")
+                            try:
+                                nuclei_out = Executor.run(["nuclei", "-u", base_url, "-j", "-disable-update-check", "-severity", "critical,high,medium", "-exclude-tags", "headless", "-timeout", "5", "-retries", "0", "-rate-limit", "150"], timeout=300, scan_id=scan_id, tool_name="nuclei")
+                                nuclei_findings = Parser.parse_nuclei(nuclei_out) if nuclei_out else []
+                                nuclei_scan_completed = True
+                            except Exception as nuc_err:
+                                nuclei_scan_completed = False
+                                emit_log(f"    [nuclei] Failed or timed out: {nuc_err}. Continuing with remaining tools. No result is claimed for this phase.")
+                                nuclei_findings = []
+                                scan.tool_outputs["Automated Vulnerability Scan"] = {
+                                    "status": "Gagal (timeout/error)",
+                                    "summary": str(nuc_err)[:200],
+                                    "log_path": None
+                                }
+                            if nuclei_findings:
+                                raw_findings.extend(nuclei_findings)
+                                sync_findings(raw_findings)
+                                emit_log(f"    [nuclei] [!] Found {len(nuclei_findings)} potential vulnerabilities!")
+                            elif nuclei_scan_completed:
+                                emit_log("    [nuclei] Scan completed; no template matches found.")
+                            scan.tool_outputs.setdefault("Automated Vulnerability Scan", {
+                                "status": "Sukses (Go Nuclei)",
+                                "summary": f"{len(nuclei_findings)} Kerentanan Terdeteksi",
+                                "log_path": f"/api/scans/{scan_id}/tools/nuclei/log"
+                            })
                         else:
-                            emit_log("    [nuclei] No template matches found.")
-                        scan.tool_outputs["Automated Vulnerability Scan"] = {
-                            "status": "Sukses (Go Nuclei)",
-                            "summary": f"{len(nuclei_findings)} Kerentanan Terdeteksi",
-                            "log_path": f"/api/scans/{scan_id}/tools/nuclei/log"
-                        }
+                            emit_log("    [nuclei] Templates unavailable; Nuclei phase skipped gracefully (no template means no result is claimed).")
+                            scan.tool_outputs["Automated Vulnerability Scan"] = {
+                                "status": "Dilewati (template tidak tersedia)",
+                                "summary": "Nuclei terpasang tanpa direktori template; fase dilewati tanpa mengklaim hasil",
+                                "log_path": None
+                            }
                     else:
                         emit_log("    [nuclei] Go Nuclei binary not present in OS. Delegating to VulnCore.")
                         scan.tool_outputs["Automated Vulnerability Scan"] = {
@@ -331,38 +375,83 @@ class Orchestrator:
                         }
 
                     # --- Dalfox: contextual XSS testing on parameterized endpoints ---
+                    # Payload dibatasi (2 payload kustom) dan headless Dalfox dimatikan;
+                    # verifikasi DOM dilakukan eksplisit oleh Playwright (Phase 5.9).
+                    from backend.core.scan_probes import (
+                        same_origin_targets,
+                        query_param_names,
+                        dalfox_payload_text,
+                    )
                     param_candidates = [ep for ep in discovered if "?" in ep and not is_static_asset(ep)]
                     if "dalfox" not in missing_tools:
-                        if param_candidates:
-                            dalfox_target = param_candidates[0]
-                            emit_log(f"    [dalfox] Running Dalfox XSS scanner on parameterized endpoint: {dalfox_target}...")
-                            dalfox_cmd = [
-                                "dalfox", "url", dalfox_target,
-                                "--silence",
-                                "--timeout", "5",
-                                "--delay", "50",
-                                "--mining-dict=false",
-                                "--skip-bav",
-                                "--skip-grepping"
-                            ]
-                            dalfox_out = Executor.run(dalfox_cmd, timeout=45, scan_id=scan_id, tool_name="dalfox")
-                            dalfox_findings = Parser.parse_dalfox(dalfox_out) if dalfox_out else []
-                            if dalfox_findings:
-                                raw_findings.extend(dalfox_findings)
-                                sync_findings(raw_findings)
-                                emit_log(f"    [dalfox] [!] Found {len(dalfox_findings)} potential XSS vectors!")
+                        dalfox_targets = same_origin_targets(base_url, param_candidates, limit=2)
+                        if dalfox_targets:
+                            dalfox_payload_path = os.path.join("tools_output", str(scan_id), "dalfox_payloads.txt")
+                            os.makedirs(os.path.dirname(dalfox_payload_path), exist_ok=True)
+                            with open(dalfox_payload_path, "w", encoding="utf-8") as fh:
+                                fh.write(dalfox_payload_text())
+                            dalfox_findings = []
+                            dalfox_tested = []
+                            dalfox_error = None
+                            for dalfox_target in dalfox_targets:
+                                dalfox_params = query_param_names(dalfox_target, limit=3)
+                                if not dalfox_params:
+                                    emit_log(f"    [dalfox] Tidak ada parameter query pada {dalfox_target}; dilewati.")
+                                    continue
+                                emit_log(f"    [dalfox] Running Dalfox XSS scanner on parameterized endpoint: {dalfox_target} "
+                                         f"(payload terbatas, {len(dalfox_params)} parameter)...")
+                                dalfox_cmd = [
+                                    "dalfox", "url", dalfox_target,
+                                    "--silence",
+                                    "--timeout", "5",
+                                    "--delay", "0",
+                                    "--skip-bav",
+                                    "--skip-grepping",
+                                    "--no-spinner",
+                                    "--worker", "1",
+                                    "--skip-headless",
+                                    "--skip-mining-all",
+                                    "--skip-discovery",
+                                ]
+                                for dalfox_param in dalfox_params:
+                                    dalfox_cmd.extend(["-p", dalfox_param])
+                                dalfox_cmd.extend([
+                                    "--custom-payload", dalfox_payload_path,
+                                    "--only-custom-payload",
+                                ])
+                                try:
+                                    dalfox_out = Executor.run(dalfox_cmd, timeout=90, scan_id=scan_id, tool_name="dalfox")
+                                    dalfox_tested.append(dalfox_target)
+                                    found = Parser.parse_dalfox(dalfox_out) if dalfox_out else []
+                                    if found:
+                                        dalfox_findings.extend(found)
+                                        raw_findings.extend(found)
+                                        sync_findings(raw_findings)
+                                        emit_log(f"    [dalfox] [!] Found {len(found)} potential XSS vector(s) on {dalfox_target}.")
+                                    else:
+                                        emit_log(f"    [dalfox] No XSS vulnerabilities found on {dalfox_target}.")
+                                except Exception as dalfox_err:
+                                    # A single scanner failure/timeout must not abort the remaining external tools (FFuf/SQLMap/Loxs).
+                                    dalfox_error = dalfox_err
+                                    emit_log(f"    [!] Dalfox failed or timed out on {dalfox_target}: {dalfox_err}. Continuing with remaining tools.")
+                            if dalfox_tested:
+                                scan.tool_outputs["Client-Side Fuzzing Engine"] = {
+                                    "status": "Sukses (Go Dalfox)",
+                                    "summary": f"{len(dalfox_findings)} Potensi XSS Ditemukan dari {len(dalfox_tested)} endpoint berparameter "
+                                               f"(payload terbatas 2; verifikasi DOM oleh Playwright)",
+                                    "log_path": f"/api/scans/{scan_id}/tools/dalfox/log"
+                                }
                             else:
-                                emit_log("    [dalfox] No XSS vulnerabilities found.")
-                            scan.tool_outputs["Client-Side Fuzzing Engine"] = {
-                                "status": "Sukses (Go Dalfox)",
-                                "summary": f"{len(dalfox_findings)} Potensi XSS Ditemukan",
-                                "log_path": f"/api/scans/{scan_id}/tools/dalfox/log"
-                            }
+                                scan.tool_outputs["Client-Side Fuzzing Engine"] = {
+                                    "status": "Gagal (timeout/error)",
+                                    "summary": str(dalfox_error)[:200] if dalfox_error else "Tidak ada endpoint yang selesai diuji",
+                                    "log_path": None
+                                }
                         else:
-                            emit_log("    [dalfox] No parameterized query endpoints found. Skipping blind XSS fuzzing.")
+                            emit_log("    [dalfox] No parameterized query endpoints found on target origin. Skipping blind XSS fuzzing.")
                             scan.tool_outputs["Client-Side Fuzzing Engine"] = {
                                 "status": "Dilewati",
-                                "summary": "Tidak ada endpoint berparameter query; dialihkan ke VulnCore A03",
+                                "summary": "Tidak ada endpoint berparameter satu origin; dialihkan ke VulnCore A03",
                                 "log_path": None
                             }
                     else:
@@ -424,29 +513,47 @@ class Orchestrator:
                         }
 
                     # --- SQLMap: SQL injection verification ---
-                    if "sqlmap" not in missing_tools and param_candidates:
-                        sqlmap_target = param_candidates[0]
-                        emit_log(f"    [sqlmap] Verifying SQL injection on {sqlmap_target} (level 1, risk 1)...")
-                        sqlmap_dir = os.path.join("tools_output", str(scan_id), "sqlmap")
-                        sqlmap_cmd = [
-                            "sqlmap", "-u", sqlmap_target,
-                            "--batch", "--smart", "--level=1", "--risk=1",
-                            "--timeout=10", "--retries=0", "--flush-session",
-                            f"--output-dir={sqlmap_dir}"
-                        ]
-                        sqlmap_out = Executor.run(sqlmap_cmd, timeout=120, scan_id=scan_id, tool_name="sqlmap")
-                        sqlmap_findings = Parser.parse_sqlmap(sqlmap_out or "", endpoint=sqlmap_target)
-                        if sqlmap_findings:
-                            raw_findings.extend(sqlmap_findings)
-                            sync_findings(raw_findings)
-                            emit_log(f"    [sqlmap] [!] Confirmed {len(sqlmap_findings)} SQL injection finding(s).")
+                    sqlmap_targets = same_origin_targets(base_url, param_candidates, limit=3)
+                    if "sqlmap" not in missing_tools and sqlmap_targets:
+                        sqlmap_findings = []
+                        sqlmap_tested = []
+                        sqlmap_errors = []
+                        for idx_sql, sqlmap_target in enumerate(sqlmap_targets, start=1):
+                            emit_log(f"    [sqlmap] Verifying SQL injection on {sqlmap_target} (level 1, risk 1)...")
+                            sqlmap_dir = os.path.join("tools_output", str(scan_id), "sqlmap", f"target{idx_sql}")
+                            sqlmap_cmd = [
+                                "sqlmap", "-u", sqlmap_target,
+                                "--batch", "--smart", "--level=1", "--risk=1",
+                                "--timeout=10", "--retries=0", "--flush-session",
+                                f"--output-dir={sqlmap_dir}"
+                            ]
+                            try:
+                                sqlmap_out = Executor.run(sqlmap_cmd, timeout=90, scan_id=scan_id, tool_name="sqlmap")
+                            except Exception as sqlmap_err:
+                                sqlmap_errors.append(str(sqlmap_err))
+                                emit_log(f"    [sqlmap] {sqlmap_target}: failed or timed out ({sqlmap_err}); continuing with next endpoint.")
+                                continue
+                            sqlmap_tested.append(sqlmap_target)
+                            found = Parser.parse_sqlmap(sqlmap_out or "", endpoint=sqlmap_target)
+                            if found:
+                                sqlmap_findings.extend(found)
+                                raw_findings.extend(found)
+                                sync_findings(raw_findings)
+                                emit_log(f"    [sqlmap] [!] Confirmed {len(found)} SQL injection finding(s) on {sqlmap_target}.")
+                            else:
+                                emit_log(f"    [sqlmap] No confirmed SQL injection parameter on {sqlmap_target}.")
+                        if sqlmap_tested:
+                            scan.tool_outputs["SQL Injection Verification"] = {
+                                "status": "Sukses (SQLMap)",
+                                "summary": f"{len(sqlmap_findings)} SQL Injection Terkonfirmasi dari {len(sqlmap_tested)} endpoint berparameter",
+                                "log_path": f"/api/scans/{scan_id}/tools/sqlmap/log"
+                            }
                         else:
-                            emit_log("    [sqlmap] No confirmed SQL injection parameter.")
-                        scan.tool_outputs["SQL Injection Verification"] = {
-                            "status": "Sukses (SQLMap)",
-                            "summary": f"{len(sqlmap_findings)} SQL Injection Terkonfirmasi",
-                            "log_path": f"/api/scans/{scan_id}/tools/sqlmap/log"
-                        }
+                            scan.tool_outputs["SQL Injection Verification"] = {
+                                "status": "Gagal (timeout/error)",
+                                "summary": (sqlmap_errors[0][:200] if sqlmap_errors else "Tidak ada endpoint yang selesai diuji"),
+                                "log_path": None
+                            }
                     elif "sqlmap" not in missing_tools:
                         emit_log("    [sqlmap] No parameterized endpoint found. Skipping SQLMap phase.")
                         scan.tool_outputs["SQL Injection Verification"] = {
@@ -591,16 +698,27 @@ class Orchestrator:
                     try:
                         results = check_func(base_url)
                         if results:
-                            # Filter False Positives using ExistenceChecker
+                            # ExistenceChecker is an advisory signal only. Findings are
+                            # never silently deleted here; the evidence-based validation
+                            # engine assigns CONFIRMED/LIKELY/INCONCLUSIVE/REJECTED later.
                             valid_results = []
                             for res in results:
-                                if ExistenceChecker.is_really_vulnerable(res):
-                                    valid_results.append(res)
-                                else:
-                                    emit_log(f"                   [FP-FILTER] Filtered out soft/non-vulnerable: {res.get('location') or res.get('endpoint')}")
+                                passed = False
+                                try:
+                                    passed = bool(ExistenceChecker.is_really_vulnerable(res))
+                                except Exception as exist_err:
+                                    res["existence_check_error"] = str(exist_err)
+                                res["existence_check_passed"] = passed
+                                if not passed:
+                                    res["existence_check_note"] = (
+                                        "ExistenceChecker tidak mengonfirmasi temuan; temuan tetap disimpan "
+                                        "dan status validasi ditentukan engine berbasis bukti."
+                                    )
+                                    emit_log(f"                   [EVIDENCE] ExistenceChecker inconclusive: {res.get('location') or res.get('endpoint')}")
+                                valid_results.append(res)
                             
                             if valid_results:
-                                emit_log(f"                   [!] DETECTED: {len(valid_results)} verified issues in {func_name}")
+                                emit_log(f"                   [!] DETECTED: {len(valid_results)} issues in {func_name}")
                             
                             for res in valid_results:
                                 owasp_data = map_to_owasp(res["type"])
@@ -651,6 +769,55 @@ class Orchestrator:
                 "log_path": None
             }
 
+            # Phase 5.9: DOM VALIDATION (PLAYWRIGHT) - bukti integrasi end-to-end.
+            # Probe memakai canary <b> yang tidak mengeksekusi skrip; hasilnya
+            # dicatat sebagai bukti Playwright berjalan, bukan klaim kerentanan.
+            if mode != "quick":
+                try:
+                    from backend.core.dom_validator import DOMValidator
+                    from backend.core.scan_probes import select_dom_probe_targets, summarize_dom_probes
+
+                    emit_log("[*] Phase 5.9: DOM VALIDATION (PLAYWRIGHT CHROMIUM)")
+                    scan.current_step = "DOM VALIDATION: PLAYWRIGHT CHROMIUM"
+                    db.commit()
+
+                    probe_candidates = list(dynamic_endpoints or [])
+                    probe_candidates.append(base_url)
+                    probe_targets = select_dom_probe_targets(base_url, probe_candidates, limit=2)
+                    canary = f"<b>crvdom-{str(scan_id)[:8]}</b>"
+                    dom_probes = []
+                    for probe_url in probe_targets:
+                        emit_log(f"    [dom] Playwright probe on {probe_url}...")
+                        detail = DOMValidator.validate_xss_detail(probe_url, canary, timeout_ms=8000)
+                        detail["endpoint"] = probe_url
+                        detail["payload"] = canary
+                        dom_probes.append(detail)
+                        error_text = f" error={detail.get('error')}" if detail.get("error") else ""
+                        emit_log(
+                            f"    [dom] state={detail.get('state')} score={detail.get('score')} "
+                            f"browser={detail.get('browser_version')} duration_ms={detail.get('duration_ms')}{error_text}"
+                        )
+
+                    dom_summary = summarize_dom_probes(dom_probes)
+                    scan.tool_outputs["DOM Validation (Playwright)"] = {
+                        "status": dom_summary["status"],
+                        "summary": dom_summary["summary"],
+                        "log_path": None,
+                        "executed_count": dom_summary["executed_count"],
+                        "probe_count": dom_summary["probe_count"],
+                        "browser_version": dom_summary["browser_version"],
+                        "probes": dom_probes,
+                    }
+                    db.commit()
+                except Exception as dom_err:
+                    emit_log(f"    [dom] [!] Playwright probe gagal: {dom_err}")
+                    scan.tool_outputs["DOM Validation (Playwright)"] = {
+                        "status": "Gagal (Playwright)",
+                        "summary": str(dom_err)[:200],
+                        "log_path": None,
+                    }
+                    db.commit()
+
             # Phase 6: AI VALIDATION & FALSE POSITIVE FILTERING (Confidence Score Engine)
             # Implementasi sesuai desain: CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * S_DOM)
             emit_log("[*] Phase 6: AI-BRAIN CONFIDENCE SCORE ENGINE & FALSE POSITIVE FILTERING")
@@ -664,6 +831,8 @@ class Orchestrator:
                 extract_tool_tokens,
                 calculate_tool_consensus,
                 HEURISTIC_FEATURES,
+                build_rf_advisory,
+                RF_ADVISORY_STATUS,
             )
             from backend.core.ml import MLEngine
             from backend.core.dom_validator import DOMValidator
@@ -698,11 +867,12 @@ class Orchestrator:
                     rows = [extract_finding_features(f, feature_names) for f in raw_findings]
                     features_df = pd.DataFrame(rows, columns=feature_names)
 
-                    # 1. P_RF (Probabilitas Random Forest)
+                    # 1. P_RF (Probabilitas Random Forest, kelas 1 pada domain kode sumber)
                     probas = rf_model.predict_proba(features_df)
                     proba_class_1 = probas[:, 1] if probas.shape[1] > 1 else probas[:, 0]
+                    raw_preds = rf_model.predict(features_df)
 
-                    # 2. S_tool, S_DOM, & Composite Confidence Score
+                    # 2. S_tool, S_DOM, & Composite diagnostic (bukan status validasi)
                     for i, finding in enumerate(raw_findings):
                         p_rf = float(proba_class_1[i])
 
@@ -726,39 +896,37 @@ class Orchestrator:
                             else:
                                 v_dom = 0.0
 
-                        # Composite Formula: CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * S_DOM)
+                        # Composite diagnostic: CS = (0.50 * P_RF) + (0.30 * S_tool) + (0.20 * S_DOM).
+                        # ADVISORY_ONLY: never used to accept/reject an HTTP finding.
                         cs = MLEngine.calculate_confidence_score(p_rf, s_tool, v_dom)
-                        pred_class = "Valid Finding" if cs >= OPERATIONAL_THRESHOLD else "False Positive"
-                        if cs >= 0.80:
-                            conf_level = "HIGH"
-                        elif cs >= 0.50:
-                            conf_level = "MEDIUM"
-                        else:
-                            conf_level = "LOW"
+                        raw_pred = raw_preds[i] if i < len(raw_preds) else None
+                        advisory = build_rf_advisory(
+                            p_rf=p_rf,
+                            s_tool=s_tool,
+                            v_dom=v_dom,
+                            composite_score=cs,
+                            raw_model_prediction=raw_pred,
+                            model_name=model_name,
+                            tools_detected=finding.get("tools_detected") or [],
+                            threshold=OPERATIONAL_THRESHOLD,
+                        )
 
-                        finding["confidence_score"] = round(cs * 100.0, 1)
-                        finding["p_rf"] = round(p_rf * 100.0, 1)
-                        finding["confidence_level"] = conf_level
-                        finding["rf_validation"] = {
-                            "model_name": model_name,
-                            "p_rf": round(p_rf, 4),
-                            "p_rf_pct": round(p_rf * 100.0, 1),
-                            "s_tool": round(s_tool, 4),
-                            "v_dom": round(float(v_dom), 2),
-                            "confidence_score": round(cs, 4),
-                            "confidence_pct": round(cs * 100.0, 1),
-                            "confidence_level": conf_level,
-                            "predicted_class": pred_class,
-                            "threshold": OPERATIONAL_THRESHOLD,
-                            "formula": "0.50*P_RF + 0.30*S_tool + 0.20*S_DOM",
-                            "tools_detected": list(finding.get("tools_detected") or []),
-                        }
+                        # Legacy numeric fields kept for backward-compatible display;
+                        # they are advisory diagnostics only (see RF_ADVISORY_STATUS).
+                        finding["confidence_score"] = advisory["confidence_pct"]
+                        finding["p_rf"] = advisory["p_rf_pct"]
+                        finding["confidence_level"] = advisory["confidence_level"]
+                        advisory["evidence_validation_status"] = "PENDING_ENGINE_VALIDATION"
+                        finding["rf_validation"] = advisory
                         if is_client_xss:
                             finding["dom_validation"] = {
                                 "score": round(float(v_dom), 2),
                                 "state": "unescaped" if v_dom >= 1.0 else ("escaped" if v_dom >= 0.5 else "none"),
                             }
-                    emit_log(f"    [cs-engine] Random Forest evaluated {len(raw_findings)} findings successfully.")
+                    emit_log(
+                        f"    [cs-engine] Random Forest advisory ({RF_ADVISORY_STATUS}) evaluated "
+                        f"{len(raw_findings)} findings (not used for validation)."
+                    )
                 except Exception as ai_err:
                     emit_log(f"    [cs-engine] [!] Warning during RF evaluation: {str(ai_err)}")
             else:
@@ -851,82 +1019,215 @@ class Orchestrator:
 
                     emit_log(f"    [AI-Analyst] Validating: {f_name} at {f_loc}...")
                     try:
-                        # Dynamic real caido profile derived from findings or defaults
-                        real_caido_profile = {
-                            "request_verb": f.get("caido_request_verb", "GET"),
-                            "param_count": f.get("caido_param_count", 0),
-                            "auth_headers_present": f.get("caido_auth_headers_present", 0) > 0,
-                            "content_type": f.get("caido_content_type", "unknown"),
-                            "response_size_mean": f.get("caido_response_size_mean", 1000.0),
-                            "response_size_std": f.get("caido_response_size_std", 100.0),
-                            "status_codes_seen": f.get("caido_status_codes_seen", [200]),
-                            "endpoint_depth": f.get("caido_endpoint_depth", 1)
-                        }
+                        # Only actual captured telemetry may be presented to the
+                        # LLM as Caido traffic evidence. Heuristic profiles and
+                        # placeholder defaults are NOT evidence.
+                        real_caido_profile = None
+                        if f.get("evidence_provenance") == "ACTUAL_TELEMETRY":
+                            real_caido_profile = {
+                                "request_verb": f.get("caido_request_verb", "GET"),
+                                "param_count": f.get("caido_param_count", 0),
+                                "auth_headers_present": f.get("caido_auth_headers_present", 0) > 0,
+                                "content_type": f.get("caido_content_type", "unknown"),
+                                "response_size_mean": f.get("caido_response_size_mean"),
+                                "response_size_std": f.get("caido_response_size_std"),
+                                "status_codes_seen": f.get("caido_status_codes_seen", []),
+                                "endpoint_depth": f.get("caido_endpoint_depth"),
+                                "evidence_provenance": "ACTUAL_TELEMETRY",
+                                "evidence_source": f.get("evidence_source", "caido_profile"),
+                            }
                         
                         val_prompt = AIBrainValidator.build_validation_prompt(f, caido_profile=real_caido_profile)
-                        messages = [{"role": "system", "content": val_prompt}, {"role": "user", "content": "Validasi temuan di atas sesuai SOP HunterFlowX. Berikan JSON."}]
-                        val_resp = call_llm_for_user(db, scan.user_id, messages, target_ai="auto")
-                        
-                        content_str = val_resp.get("result", "")
-                        
-                        # Deteksi Refusal & Automatic Fallback
-                        if is_llm_refusal(content_str):
-                            emit_log(f"    [AI-Analyst] [!] Safety Refusal for {f_name}. Falling back to heuristic/local.")
-                            f["ai_brain_status"] = "Refusal Detected"
-                            f["ai_brain_valid"] = True
-                            f["ai_brain_confidence"] = 0.75
-                            f["ai_brain_reasoning"] = "Ditolak oleh filter safety LLM Cloud. Terverifikasi oleh modul heuristik Corvus."
-                            validations_done += 1
-                            MemoryController.record_refusal_event(f.get("type", "unknown"))
-                        elif content_str and not content_str.startswith("Error"):
-                            val_json = {}
-                            if "```json" in content_str:
-                                json_str = content_str.split("```json")[1].split("```")[0].strip()
-                                val_json = json.loads(json_str)
-                            elif "{" in content_str:
-                                json_str = content_str[content_str.find("{"):content_str.rfind("}")+1]
-                                val_json = json.loads(json_str)
-                                
-                            if val_json:
-                                f["ai_brain_validation"] = val_json
-                                rf_v = f.get("rf_validation") or {}
-                                rf_is_valid = rf_v.get("predicted_class") == "Valid Finding" or float(f.get("confidence_score") or 0.0) >= OPERATIONAL_THRESHOLD * 100.0
-                                is_tp = val_json.get("is_valid", False) or rf_is_valid
-                                f["ai_brain_valid"] = is_tp
-                                val_json["is_valid"] = is_tp
-                                rf_conf_fraction = (rf_v.get("confidence_pct", 0.0) / 100.0) if rf_v else 0.0
-                                f["ai_brain_confidence"] = max(val_json.get("confidence_score", 0.0), rf_conf_fraction)
-                                if "adjusted_severity" in val_json:
-                                    f["severity"] = str(val_json["adjusted_severity"]).upper()
-                                f["ai_brain_reasoning"] = val_json.get("reasoning", "")
-                                
-                                verdict_text = "True Positive" if f["ai_brain_valid"] else "False Positive"
-                                conf_text = f"{int(f['ai_brain_confidence'] * 100)}%"
-                                emit_log(f"    [AI-Analyst] [✓] Verdict: {verdict_text} (Confidence: {conf_text})")
-                                validations_done += 1
+                        messages = [{"role": "system", "content": val_prompt}, {"role": "user", "content": "Validasi temuan di atas sesuai SOP HunterFlowX. Berikan HANYA JSON valid sesuai skema."}]
+                        def _call_llm_validation(msgs):
+                            return call_llm_for_user(db, scan.user_id, msgs, target_ai="auto")
+
+                        def _on_validation_retry(next_attempt, err_type, err_codes):
+                            codes = ", ".join((err_codes or [err_type])[:4])
+                            emit_log(
+                                f"    [AI-Analyst] Structured output rejected for {f_name} "
+                                f"({err_type}: {codes}); retrying once with schema reminder."
+                            )
+
+                        # Structured output + schema validation with one bounded
+                        # corrective retry on malformed/invalid JSON.
+                        MAX_VALIDATION_ATTEMPTS = 2
+                        val_result = AIBrainValidator.request_validation(
+                            _call_llm_validation,
+                            messages,
+                            max_attempts=MAX_VALIDATION_ATTEMPTS,
+                            on_retry=_on_validation_retry,
+                        )
+                        val_status = val_result.get("status")
+                        attempts = int(val_result.get("attempts") or 1)
+
+                        if val_status == "ok":
+                            val_json = val_result["validation"]
+                            f["ai_brain_validation"] = val_json
+                            # RF output is advisory only (trained on DiverseVul source
+                            # code, not HTTP ground truth). It must not promote a finding
+                            # to True Positive or inflate LLM confidence.
+                            is_tp = val_json.get("is_valid") is True
+                            f["ai_brain_valid"] = is_tp
+                            f["ai_brain_confidence"] = float(val_json.get("confidence_score", 0.0) or 0.0)
+                            # Severity is a separate dimension: keep the finding's severity
+                            # and store the LLM suggestion separately.
+                            if "adjusted_severity" in val_json:
+                                f["ai_suggested_severity"] = str(val_json["adjusted_severity"]).upper()
+                            f["ai_brain_reasoning"] = val_json.get("reasoning", "")
+                            verdict_label, manual_review = classify_llm_verdict(
+                                val_json, is_tp=is_tp, threshold=OPERATIONAL_THRESHOLD
+                            )
+                            f["ai_brain_verdict"] = verdict_label
+                            f["ai_brain_manual_review"] = manual_review
+                            f["ai_brain_status"] = "Validated"
+                            f["ai_brain_validation_error"] = False
+                            f["ai_brain_error_type"] = None
+                            f["ai_brain_attempts"] = attempts
+                            f["ai_brain_schema_version"] = 1
+
+                            conf_text = f"{int(f['ai_brain_confidence'] * 100)}%"
+                            emit_log(f"    [AI-Analyst] [?] Verdict: {verdict_label} (Confidence: {conf_text}, attempts={attempts})")
+                        elif val_status == "refusal":
+                            if attempts > 1:
+                                emit_log(f"    [AI-Analyst] [!] Safety Refusal on retry for {f_name}. Marking for manual review.")
                             else:
-                                f["ai_brain_status"] = "Validasi selesai (non-JSON)."
-                                emit_log(f"    [AI-Analyst] Completed analysis for {f_name}")
-                                validations_done += 1
+                                emit_log(f"    [AI-Analyst] [!] Safety Refusal for {f_name}. Marking for manual review.")
+                            f["ai_brain_status"] = "Refusal Detected"
+                            # A refusal is not evidence. Never promote it to True Positive.
+                            f["ai_brain_valid"] = None
+                            f["ai_brain_confidence"] = 0.0
+                            f["ai_brain_verdict"] = "Manual Review"
+                            f["ai_brain_manual_review"] = True
+                            f["ai_brain_validation_error"] = False
+                            f["ai_brain_error_type"] = None
+                            f["ai_brain_attempts"] = attempts
+                            if attempts > 1:
+                                f["ai_brain_reasoning"] = (
+                                    "LLM menolak menganalisis temuan ini pada percobaan ulang. "
+                                    "Tidak ada bukti tambahan yang dihasilkan; memerlukan verifikasi manusia."
+                                )
+                            else:
+                                f["ai_brain_reasoning"] = (
+                                    "LLM menolak menganalisis temuan ini. Tidak ada bukti tambahan yang dihasilkan; "
+                                    "status validasi mengikuti engine berbasis bukti dan memerlukan verifikasi manusia."
+                                )
+                            MemoryController.record_refusal_event(f.get("type", "unknown"))
+                        elif val_status == "unavailable":
+                            f["ai_brain_valid"] = None
+                            f["ai_brain_validation_error"] = True
+                            f["ai_brain_error_type"] = "llm_unavailable"
+                            f["ai_brain_attempts"] = attempts
+                            if attempts > 1:
+                                emit_log(f"    [AI-Analyst] LLM unavailable on retry for {f_name}; no validation decision recorded.")
+                                f["ai_brain_status"] = "Validation error: llm_unavailable"
+                            else:
+                                emit_log(f"    [AI-Analyst] LLM unavailable for {f_name}; no validation decision recorded.")
+                                f["ai_brain_status"] = "LLM unavailable, fallback to heuristic rule."
                         else:
-                            f["ai_brain_status"] = "LLM unavailable, fallback to heuristic rule."
-                            emit_log(f"    [AI-Analyst] Fallback to heuristic for {f_name}")
+                            # Parse/schema failure is an explicit validation_error,
+                            # never a fabricated True Positive / False Positive verdict.
+                            error_type = val_result.get("error_type") or "invalid_json"
+                            error_codes = list(val_result.get("errors") or [])
+                            emit_log(
+                                f"    [AI-Analyst] [!] Validation error for {f_name}: {error_type} "
+                                f"({', '.join(error_codes[:4]) if error_codes else 'no schema detail'})"
+                            )
+                            f["ai_brain_status"] = f"Validation error: {error_type}"
+                            f["ai_brain_valid"] = None
+                            f["ai_brain_validation_error"] = True
+                            f["ai_brain_error_type"] = error_type
+                            f["ai_brain_validation_errors"] = error_codes[:5]
+                            f["ai_brain_attempts"] = attempts
+                        validations_done += 1
                     except Exception as val_err:
-                        emit_log(f"    [AI-Analyst] [!] Validation error for {f_name}: {val_err}")
-                        f["ai_brain_status"] = f"Heuristic fallback: {str(val_err)}"
+                        # A failed validation attempt is a validation_error, not a
+                        # heuristic validation result and not a Manual Review.
+                        safe_err = AIBrainValidator.safe_error_summary(val_err)
+                        emit_log(f"    [AI-Analyst] [!] Validation error for {f_name}: {type(val_err).__name__} ({safe_err})")
+                        f["ai_brain_status"] = f"Validation error: {type(val_err).__name__}"
+                        f["ai_brain_validation_error"] = True
+                        f["ai_brain_error_type"] = "exception"
+                        f["ai_brain_valid"] = None
+                        validations_done += 1
 
             findings = Normalizer.deduplicate(raw_findings, db=db, scan_id=scan_id)
+
+            # --- PHASE 6.5: RAW SCANNER -> NORMALIZED RECONCILIATION (Phase 7) ---
+            # Every raw scanner record must map to a canonical finding or carry an
+            # explicit exclusion reason (never silently disappear).
+            scanner_reconciliation = None
+            try:
+                from backend.core.scanner_reconciliation import reconcile_findings
+                findings, scanner_reconciliation = reconcile_findings(raw_findings, findings, target=target)
+                emit_log(
+                    "    [reconciliation] raw="
+                    f"{scanner_reconciliation['raw_records_total']} normalized="
+                    f"{scanner_reconciliation['normalized_findings_total']} forwarded="
+                    f"{scanner_reconciliation['forwarded_canonical']} merged_duplicates="
+                    f"{scanner_reconciliation['merged_as_duplicate']} dropped="
+                    f"{scanner_reconciliation['dropped']} ok="
+                    f"{scanner_reconciliation['reconciliation_ok']}"
+                )
+            except Exception as rec_err:
+                emit_log(f"    [reconciliation] [!] Reconciliation error: {rec_err}")
+
+            # --- PHASE 6.55: EVIDENCE-BASED FINDING VALIDATION ---
+            # Deterministic, offline engine. Four statuses (CONFIRMED/LIKELY/
+            # INCONCLUSIVE/REJECTED), separate from severity and from RF output.
+            validation_summary = None
+            try:
+                from backend.core.finding_validation import (
+                    correlate_findings,
+                    summarize_validation,
+                    validate_findings,
+                )
+                findings = validate_findings(findings, target=target)
+                findings = correlate_findings(findings)
+                for _vf in findings:
+                    _vstatus = _vf.get("validation_status") or "UNVALIDATED"
+                    if isinstance(_vf.get("rf_validation"), dict):
+                        _vf["rf_validation"]["evidence_validation_status"] = _vstatus
+                    if isinstance(_vf.get("rf_advisory"), dict):
+                        _vf["rf_advisory"]["evidence_validation_status"] = _vstatus
+                validation_summary = summarize_validation(findings)
+                vc = validation_summary["counts"]
+                emit_log(
+                    "    [evidence-engine] Validation: "
+                    f"CONFIRMED={vc['CONFIRMED']} LIKELY={vc['LIKELY']} "
+                    f"INCONCLUSIVE={vc['INCONCLUSIVE']} REJECTED={vc['REJECTED']}"
+                )
+            except Exception as engine_err:
+                emit_log(f"    [evidence-engine] [!] Validation engine error: {engine_err}")
             
             # --- PHASE 6.6: GENERATE & PERSIST AI-BRAIN SECURITY ANALYST SUMMARY ---
             emit_log("[*] Phase 6.6: GENERATING AI-BRAIN SECURITY ANALYST SUMMARY")
             validated_findings = [f for f in findings if f.get("ai_brain_validation") or f.get("ai_validation")]
             validated_count = len(validated_findings)
-            tp_count = sum(1 for f in findings if (
-                (f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("is_valid") is True
-                or (f.get("rf_validation") or {}).get("predicted_class") == "Valid Finding"
-                or float(f.get("confidence_score") or 0.0) >= OPERATIONAL_THRESHOLD * 100.0
-            ))
-            fp_count = max(0, len(findings) - tp_count)
+            for f in findings:
+                if f.get("ai_brain_verdict") is None:
+                    val_obj = f.get("ai_brain_validation") or f.get("ai_validation")
+                    if isinstance(val_obj, dict) and val_obj:
+                        verdict_label, manual_review = classify_llm_verdict(
+                            val_obj,
+                            is_tp=f.get("ai_brain_valid") is True,
+                            threshold=OPERATIONAL_THRESHOLD,
+                        )
+                        f["ai_brain_verdict"] = verdict_label
+                        f["ai_brain_manual_review"] = manual_review
+            counts = count_verdicts(findings, threshold=OPERATIONAL_THRESHOLD * 100.0)
+            states = count_validation_states(findings)
+            tp_count = counts["tp"]
+            fp_count = counts["fp"]
+            manual_count = counts["manual"]
+            unvalidated_count = counts["unvalidated"]
+            # Corrected counters: Manual Review is NOT a validated result.
+            validated_confirmed = states["validated_confirmed"]
+            validated_rejected = states["validated_rejected"]
+            manual_review_required = states["manual_review_required"]
+            validation_error_count = states["validation_error"]
+            unvalidated_states = states["unvalidated"]
+            validated_final = validated_confirmed + validated_rejected
             avg_conf = (
                 sum((f.get("ai_brain_validation") or f.get("ai_validation") or {}).get("confidence_score", 0.85) for f in validated_findings) / validated_count
             ) if validated_count > 0 else 0.0
@@ -943,7 +1244,10 @@ class Orchestrator:
                         f"Target: {target}\n"
                         f"Scan Mode: {mode}\n"
                         f"Total Findings: {len(findings)} (Critical: {critical_count}, High: {high_count}, Medium: {medium_count})\n"
-                        f"AI-Brain True Positives: {tp_count}, False Positives Filtered: {fp_count}, Avg Confidence: {round(avg_conf*100, 1)}%\n"
+                        f"Validation states: validated_confirmed={validated_confirmed}, validated_rejected={validated_rejected}, "
+                        f"manual_review_required={manual_review_required}, unvalidated={unvalidated_states}, "
+                        f"validation_error={validation_error_count}. These are not manual ground truth. "
+                        f"Avg AI confidence: {round(avg_conf*100, 1)}%\n"
                         f"Key Issues: {sample_titles}\n\n"
                         f"Provide a concise executive security analyst summary (max 3-4 sentences in Indonesian):\n"
                         f"1. Postur keamanan target secara keseluruhan.\n"
@@ -961,18 +1265,47 @@ class Orchestrator:
 
             if not executive_verdict:
                 if tp_count > 0 or len(findings) > 0:
-                    executive_verdict = f"Audit selesai dengan {len(findings)} temuan teridentifikasi. AI-BRAIN memverifikasi {tp_count} ancaman nyata (True Positive) dan menyaring {fp_count} false positive dengan rata-rata keyakinan {round(avg_conf*100, 1)}%."
+                    executive_verdict = (
+                        f"Audit selesai dengan {len(findings)} temuan scanner. "
+                        f"{validated_confirmed} temuan terkonfirmasi AI (validated_confirmed), "
+                        f"{validated_rejected} ditolak AI (validated_rejected), "
+                        f"{manual_review_required} masuk antrean Manual Review (manual_review_required), "
+                        f"{unvalidated_states} belum tervalidasi (unvalidated), dan "
+                        f"{validation_error_count} mengalami error validasi (validation_error). "
+                        "Status ini bukan ground truth manual."
+                    )
                 else:
                     executive_verdict = "Audit selesai. Tidak ditemukan kerentanan berisiko tinggi pada target pemindaian."
 
             ai_summary_data = {
                 "title": "AI-BRAIN SECURITY ANALYST",
                 "subtitle": "Autonomous verification & False Positive elimination engine",
+                "summary_schema_version": 2,
                 "total_findings": len(findings),
-                "validated_count": validated_count,
+                # Corrected validation-state terminology. Manual Review is not validated.
+                "validated_confirmed": validated_confirmed,
+                "validated_rejected": validated_rejected,
+                "manual_review_required": manual_review_required,
+                "unvalidated": unvalidated_states,
+                "validation_error": validation_error_count,
+                "validated_total": validated_final,
+                # Legacy keys kept for UI compatibility. validated_count now only
+                # counts final AI decisions (confirmed + rejected), not Manual Review.
+                "validated_count": validated_final,
                 "tp_count": tp_count,
                 "fp_count": fp_count,
+                "manual_review_count": manual_count,
+                "unvalidated_count": unvalidated_count,
+                "validation_error_count": validation_error_count,
                 "avg_confidence": round(avg_conf, 4),
+                "avg_ai_confidence": round(avg_conf, 4),
+                "ai_reviewed_count": validated_count,
+                "validation_summary": validation_summary,
+                "validation_counts": (validation_summary or {}).get("counts"),
+                "ground_truth_note": (
+                    "Scanner findings, AI-assisted triage, RF predictions, and Manual Review "
+                    "queue entries are not independently verified ground truth."
+                ),
                 "executive_summary": executive_verdict,
                 "timestamp": datetime.utcnow().isoformat()
             }
@@ -982,6 +1315,38 @@ class Orchestrator:
             if not scan.tool_outputs:
                 scan.tool_outputs = {}
             scan.tool_outputs["ai_brain_summary"] = ai_summary_data
+            if scanner_reconciliation is not None:
+                scan.tool_outputs["scanner_reconciliation"] = scanner_reconciliation
+
+            # --- PHASE 6.58: PASSIVE RAW-EVIDENCE COLLECTION ---
+            # Separate from validation: this stores only raw scanner/HTTP
+            # artifacts that already exist, or explicit NOT_CAPTURED_BY_SOURCE
+            # records. It performs zero network requests.
+            try:
+                from backend.core.evidence_collection import EvidenceCollectionEngine
+                evidence_summary = EvidenceCollectionEngine(db=db).collect_scan(
+                    scan, policy="PASSIVE_COLLECTION", user_id=scan.user_id
+                )
+                scan.tool_outputs["evidence_collection"] = {
+                    "run_id": evidence_summary.get("run_id"),
+                    "policy": evidence_summary.get("policy"),
+                    "engine": evidence_summary.get("engine"),
+                    "findings_total": evidence_summary.get("findings_total"),
+                    "findings_processed": evidence_summary.get("findings_processed"),
+                    "network_requests": evidence_summary.get("network_requests", 0),
+                    "status_counts": evidence_summary.get("status_counts", {}),
+                    "errors": evidence_summary.get("errors", []),
+                }
+                ai_summary_data["evidence_collection_summary"] = scan.tool_outputs["evidence_collection"]
+                emit_log(
+                    "    [evidence-collection] Passive capture: "
+                    f"findings={evidence_summary.get('findings_processed')} "
+                    f"records={sum((evidence_summary.get('status_counts') or {}).values())} "
+                    f"network_requests={evidence_summary.get('network_requests', 0)}"
+                )
+            except Exception as ev_collect_err:
+                emit_log(f"    [evidence-collection] [!] Passive collection error: {ev_collect_err}")
+
             scan.status = "COMPLETED"
             scan.current_step = "AUDIT COMPLETED"
             scan.progress = 100

@@ -10,7 +10,7 @@ class Parser:
     def parse_nuclei(output: str) -> List[Dict[str, Any]]:
         """Parses Nuclei JSON output lines."""
         results = []
-        for line in output.strip().split('\n'):
+        for line_idx, line in enumerate(output.strip().split('\n')):
             if not line: continue
             try:
                 data = json.loads(line)
@@ -22,7 +22,15 @@ class Parser:
                     "source": "nuclei",
                     "endpoint": endpoint,
                     "raw": data,
-                    "confidence": 1.0
+                    "confidence": 1.0,
+                    "adapter_version": "nuclei-jsonl-adapter/1.0",
+                    "parsing_status": "PARSED",
+                    "raw_scanner_reference": {
+                        "tool": "nuclei",
+                        "line_index": line_idx,
+                        "matched_at": endpoint,
+                        "template_id": data.get("template-id"),
+                    },
                 })
             except json.JSONDecodeError:
                 continue
@@ -55,23 +63,32 @@ class Parser:
     def parse_dalfox(output: str) -> List[Dict[str, Any]]:
         """Parses Dalfox output (expecting JSON per line or simple text)."""
         results = []
-        for line in output.strip().split('\n'):
+        for line_idx, line in enumerate(output.strip().split('\n')):
             if not line: continue
             if '"type":"vulnerability"' in line: # Dalfox JSON format
                 try:
                     data = json.loads(line)
+                    endpoint = data.get("url")
                     results.append({
                         "type": "xss",
                         "name": "Cross-Site Scripting (XSS)",
                         "severity": "HIGH",
                         "source": "dalfox",
-                        "endpoint": data.get("url"),
-                        "location": data.get("url"),
+                        "endpoint": endpoint,
+                        "location": endpoint,
                         "payload": data.get("payload") or data.get("poc") or "",
                         "raw": data,
-                        "confidence": 1.0
+                        "confidence": 1.0,
+                        "adapter_version": "dalfox-json-text-adapter/1.0",
+                        "parsing_status": "PARSED",
+                        "raw_scanner_reference": {
+                            "tool": "dalfox",
+                            "line_index": line_idx,
+                            "endpoint": endpoint,
+                            "format": "json",
+                        },
                     })
-                except: continue
+                except Exception: continue
             elif "[POC]" in line: # Dalfox text format
                 # Example: [POC][G][V] http://target.com/page?q=...
                 parts = line.split(" ")
@@ -84,7 +101,15 @@ class Parser:
                     "endpoint": url,
                     "location": url,
                     "raw": line,
-                    "confidence": 0.9
+                    "confidence": 0.9,
+                    "adapter_version": "dalfox-json-text-adapter/1.0",
+                    "parsing_status": "PARSED",
+                    "raw_scanner_reference": {
+                        "tool": "dalfox",
+                        "line_index": line_idx,
+                        "endpoint": url,
+                        "format": "text",
+                    },
                 })
         return results
 
@@ -105,13 +130,15 @@ class Parser:
                     data = None
         if not isinstance(data, dict):
             return results
-        for item in data.get('results') or []:
+        for item_idx, item in enumerate(data.get('results') or []):
             endpoint = item.get('url') or item.get('input', {}).get('FUZZ')
             if not endpoint:
                 continue
             status = item.get('status')
+            # Status 401/403/301/302 alone is not proof of exposure; severity is
+            # kept neutral and validation_status is assigned by the evidence engine.
             severity = 'MEDIUM' if status in (401, 403) else 'LOW'
-            results.append({
+            finding = {
                 'type': 'directory_discovery',
                 'name': 'Exposed Directory or File',
                 'severity': severity,
@@ -119,10 +146,27 @@ class Parser:
                 'endpoint': endpoint,
                 'location': endpoint,
                 'status_code': status,
+                'http_status': status,
                 'length': item.get('length'),
                 'raw': item,
                 'confidence': 0.8,
-            })
+                'adapter_version': 'ffuf-json-adapter/1.1',
+                'parsing_status': 'PARSED',
+                'raw_scanner_reference': {
+                    'tool': 'ffuf',
+                    'result_index': item_idx,
+                    'url': endpoint,
+                    'status': status,
+                    'length': item.get('length'),
+                    'position': item.get('position'),
+                },
+            }
+            redirect = item.get('redirectlocation') or item.get('redirect')
+            if redirect:
+                finding['redirect'] = redirect
+            if item.get('content-type'):
+                finding['content_type'] = item.get('content-type')
+            results.append(finding)
         return results
 
     @staticmethod
@@ -136,6 +180,7 @@ class Parser:
             return results
         param_match = re.search(r'Parameter:\s*([^\s(]+)', output, re.IGNORECASE)
         type_match = re.search(r'Type:\s*([^\n]+)', output, re.IGNORECASE)
+        param_name = param_match.group(1) if param_match else ''
         results.append({
             'type': 'sql_injection',
             'name': 'SQL Injection',
@@ -143,11 +188,19 @@ class Parser:
             'source': 'sqlmap',
             'endpoint': endpoint,
             'location': endpoint,
-            'parameter': param_match.group(1) if param_match else '',
+            'parameter': param_name,
             'payload': payload,
             'description': f"SQLMap confirmed injection. Type: {type_match.group(1).strip() if type_match else 'unknown'}",
             'raw': output[-4000:],
             'confidence': 0.95,
+            'adapter_version': 'sqlmap-text-adapter/1.0',
+            'parsing_status': 'PARSED',
+            'raw_scanner_reference': {
+                'tool': 'sqlmap',
+                'endpoint': endpoint,
+                'parameter': param_name,
+                'output_excerpt_chars': min(4000, len(output)),
+            },
         })
         return results
 
@@ -157,7 +210,7 @@ class Parser:
         results = []
         if not output:
             return results
-        for raw_line in output.splitlines():
+        for line_idx, raw_line in enumerate(output.splitlines()):
             line = raw_line.strip()
             if not line:
                 continue
@@ -169,7 +222,9 @@ class Parser:
             vuln_type = 'open_redirect' if 'redirect' in low else (
                 'xss' if 'xss' in low else ('lfi' if 'lfi' in low else (
                     'sql_injection' if 'sql' in low else 'parameter_injection')))
-            results.append({
+            param_match = re.search(r'param(?:eter)?\s*[=:]\s*([^\s;,\)]+)', line, re.IGNORECASE)
+            payload_match = re.search(r"payload\s*[=:]\s*['\"]?([^'\";\)]+)", line, re.IGNORECASE)
+            finding = {
                 'type': vuln_type,
                 'name': vuln_type.replace('_', ' ').title(),
                 'severity': 'HIGH' if vuln_type in ('xss', 'sql_injection', 'lfi') else 'MEDIUM',
@@ -179,5 +234,17 @@ class Parser:
                 'description': line[:500],
                 'raw': line,
                 'confidence': 0.7,
-            })
+                'adapter_version': 'loxs-text-adapter/1.1',
+                'parsing_status': 'PARSED',
+                'raw_scanner_reference': {
+                    'tool': 'loxs',
+                    'line_index': line_idx,
+                    'line_excerpt': line[:200],
+                },
+            }
+            if param_match:
+                finding['parameter'] = param_match.group(1)
+            if payload_match:
+                finding['payload'] = payload_match.group(1)
+            results.append(finding)
         return results

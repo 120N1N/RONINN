@@ -1,0 +1,44 @@
+{
+  "schema": "corvus-automated-ground-truth-run-report/1.0",
+  "generated_at": "2026-12-31T02:40:44.640018+00:00",
+  "harness_version": "automated-ground-truth-harness/1.0.0",
+  "experiment_run_id": "RUN-20261231T024024Z-76f36ec6",
+  "root": "D:\\folsrc\\RONINN\\CORVUS-P\\experiments\\automated_ground_truth\\CORVUS_EXPERIMENT",
+  "apps": [
+    "both"
+  ],
+  "scenario_count": 100,
+  "selected_scenarios": 100,
+  "phases": {
+    "preflight": "COMPLETED",
+    "lab": "BLOCKED",
+    "oracle": "BLOCKED",
+    "capture": "NOT_AVAILABLE",
+    "baseline": "BLOCKED",
+    "corvus": "BLOCKED",
+    "evaluate": "NOT_AVAILABLE",
+    "export": "COMPLETED"
+  },
+  "environment_status": "BLOCKED",
+  "environment_blockers": [
+    "DOCKER_COMPOSE_NOT_AVAILABLE",
+    "SCANNER_BINARIES_NOT_AVAILABLE"
+  ],
+  "oracle_scenarios_recorded": 0,
+  "evaluation": {
+    "status": "NOT_AVAILABLE",
+    "evaluation_path": "evaluation/evaluation.json",
+    "report_path": "evaluation/evaluation_report.md",
+    "generated_at": "2026-12-31T02:40:44.325314+00:00",
+    "eligible_binary_scenarios": 0
+  },
+  "export": {
+    "dataset_version": "1.0.0",
+    "dataset_directory": "dataset/1.0.0",
+    "status": "EMPTY",
+    "row_count": 100,
+    "oracle_available_row_count": 0,
+    "generated_at": "2026-12-31T02:40:44.631890+00:00"
+  },
+  "note": "Statuses reflect actual execution in this environment; BLOCKED/NOT_AVAILABLE are never replaced with fabricated success."
+}
